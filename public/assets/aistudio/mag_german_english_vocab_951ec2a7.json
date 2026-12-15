@@ -1,0 +1,2643 @@
+{
+  "schema_version": "1.0",
+  "discipline": "MAG",
+  "excludes_discipline": "WAG",
+  "source": "FIG Men's Artistic Gymnastics Code of Points 2025-2028 (German & English)",
+  "total_terms": 284,
+  "levels": [
+    {
+      "level": 1,
+      "id": "beginner_foundations",
+      "name": "Beginner & Foundations",
+      "description": "MAG apparatus, basic equipment, attire, foundational support/hang positions, and introductory movements."
+    },
+    {
+      "level": 2,
+      "id": "low_to_intermediate",
+      "name": "Low-to-Intermediate Gymnastics",
+      "description": "Core MAG skills across Floor, Pommel Horse, Rings, Vault, Parallel Bars, and Horizontal Bar, plus everyday technical/execution terms."
+    },
+    {
+      "level": 3,
+      "id": "intermediate_to_advanced",
+      "name": "Intermediate-to-Advanced Gymnastics",
+      "description": "Advanced strength holds, circles, flairs, spindles, travels, releases, grips, and apparatus-specific execution faults."
+    },
+    {
+      "level": 4,
+      "id": "elite_judging_cop",
+      "name": "Elite, Judging & Code of Points",
+      "description": "Elite named skills, MAG-specific Code of Points scoring rules, element groups, special repetitions, and judging terminology."
+    }
+  ],
+  "categories": [
+    {
+      "id": "general_equipment",
+      "name_en": "General & Equipment",
+      "name_de": "Allgemeines & Geräte"
+    },
+    {
+      "id": "positions_directions",
+      "name_en": "Positions, Grips & Mechanics",
+      "name_de": "Positionen, Griffe & Mechanik"
+    },
+    {
+      "id": "floor",
+      "name_en": "Floor Exercise (FX)",
+      "name_de": "Boden (FX / BO)"
+    },
+    {
+      "id": "pommel_horse",
+      "name_en": "Pommel Horse (PH)",
+      "name_de": "Pauschenpferd (PH / PP)"
+    },
+    {
+      "id": "rings",
+      "name_en": "Still Rings (SR)",
+      "name_de": "Ringe (SR / RI)"
+    },
+    {
+      "id": "vault",
+      "name_en": "Vault (VT)",
+      "name_de": "Sprung (VT / SP)"
+    },
+    {
+      "id": "parallel_bars",
+      "name_en": "Parallel Bars (PB)",
+      "name_de": "Barren (PB / BA)"
+    },
+    {
+      "id": "horizontal_bar",
+      "name_en": "Horizontal Bar (HB)",
+      "name_de": "Reck (HB / RE)"
+    },
+    {
+      "id": "execution_artistry_faults",
+      "name_en": "Execution & Faults",
+      "name_de": "Ausführung & Fehler"
+    },
+    {
+      "id": "competition_scoring_rules",
+      "name_en": "Competition, Scoring & Rules",
+      "name_de": "Wettkampf, Wertung & Regeln"
+    }
+  ],
+  "terms": [
+    {
+      "id": "mag-001",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Kunstturnen Männer / Kunstturnen männlich",
+      "english": "Men's Artistic Gymnastics",
+      "abbr_de": "MAG",
+      "abbr_en": "MAG"
+    },
+    {
+      "id": "mag-002",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Turner",
+      "english": "gymnast (male)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-003",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Pauschenpferd",
+      "english": "Pommel Horse",
+      "abbr_de": "PP",
+      "abbr_en": "PH"
+    },
+    {
+      "id": "mag-004",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Ringe",
+      "english": "Rings / Still Rings",
+      "abbr_de": "RI",
+      "abbr_en": "SR"
+    },
+    {
+      "id": "mag-005",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Barren / der Parallelbarren",
+      "english": "Parallel Bars",
+      "abbr_de": "BA",
+      "abbr_en": "PB"
+    },
+    {
+      "id": "mag-006",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Reck",
+      "english": "Horizontal Bar",
+      "abbr_de": "RE",
+      "abbr_en": "HB"
+    },
+    {
+      "id": "mag-007",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Pausche (Pl. die Pauschen)",
+      "english": "pommel (pl. pommels)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-008",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Pferd / das Pferdende",
+      "english": "horse / end of the horse",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-009",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Leder",
+      "english": "leather (pommel horse body)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-010",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Reckstange / die Stange",
+      "english": "bar / horizontal bar rail",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-011",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Holm (Pl. die Holme)",
+      "english": "rail / bar (parallel bars)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-012",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Holmende",
+      "english": "end of rail",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-013",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Ringeseil / das Seil",
+      "english": "cable (rings)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-014",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Ringeschlaufe / die Schlaufe",
+      "english": "strap (rings)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-015",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Turntrikot",
+      "english": "gymnastics singlet",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-016",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die lange Turnhose",
+      "english": "long gymnastics pants",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-017",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die kurze Hose",
+      "english": "short pants / shorts",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-018",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Turnschläppchen",
+      "english": "gymnastic footwear / slippers",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-019",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Helfer",
+      "english": "spotter (MAG term)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-020",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Seitenlinie",
+      "english": "boundary line / side line",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-021",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Umrandung",
+      "english": "border / boundary",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-022",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der ruhige Stand",
+      "english": "still stand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-023",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der ruhige Hang",
+      "english": "still hang",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-024",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Querstand",
+      "english": "cross stand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-025",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Seitstand",
+      "english": "side stand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-026",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Querstütz",
+      "english": "cross support",
+      "abbr_de": "Querst.",
+      "abbr_en": null
+    },
+    {
+      "id": "mag-027",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Seitstütz",
+      "english": "side support",
+      "abbr_de": "Seitst.",
+      "abbr_en": null
+    },
+    {
+      "id": "mag-028",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Stütz vorlings",
+      "english": "front support",
+      "abbr_de": "St. vl.",
+      "abbr_en": null
+    },
+    {
+      "id": "mag-029",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Stütz rücklings",
+      "english": "rear support",
+      "abbr_de": "St. rl.",
+      "abbr_en": null
+    },
+    {
+      "id": "mag-030",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Liegestütz",
+      "english": "front support (push-up position)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-031",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Winkelstütz",
+      "english": "L-sit",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-032",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Grätschwinkelstütz",
+      "english": "straddled L-sit",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-033",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Beugestütz",
+      "english": "bent arm support",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-034",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Oberarmhang / der Oberarmstütz",
+      "english": "upper arm hang / upper arm position",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-035",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Sturzhang",
+      "english": "inverted hang",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-036",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Seithang",
+      "english": "side hang",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-037",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "im Uhrzeigersinn",
+      "english": "clockwise",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-038",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "gegen den Uhrzeigersinn",
+      "english": "counter-clockwise",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-039",
+      "level": 1,
+      "category": "floor",
+      "german": "der Bogengang vorwärts",
+      "english": "forward walkover",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-040",
+      "level": 1,
+      "category": "floor",
+      "german": "die Diagonale",
+      "english": "diagonal (floor tumbling pass)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-041",
+      "level": 1,
+      "category": "floor",
+      "german": "die Querbahn",
+      "english": "side-line (floor tumbling line < 12 m)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-042",
+      "level": 1,
+      "category": "pommel_horse",
+      "german": "der Einbeinschwung",
+      "english": "single leg swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-043",
+      "level": 1,
+      "category": "pommel_horse",
+      "german": "die Schere (vw. / rw.)",
+      "english": "scissor (forward / backward)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-044",
+      "level": 1,
+      "category": "rings",
+      "german": "der Pendelschwung",
+      "english": "pendulum swing / initial swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-045",
+      "level": 2,
+      "category": "general_equipment",
+      "german": "die Handstützmatte",
+      "english": "handy-mat / hand placement mat",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-046",
+      "level": 2,
+      "category": "general_equipment",
+      "german": "die Querleiste",
+      "english": "block (end of vault runway)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-047",
+      "level": 2,
+      "category": "general_equipment",
+      "german": "die Happy-Landing-Matte",
+      "english": "additional 10 cm soft landing mat",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-048",
+      "level": 2,
+      "category": "general_equipment",
+      "german": "die Wettkampffläche",
+      "english": "field of play",
+      "abbr_de": "FOP",
+      "abbr_en": "FOP"
+    },
+    {
+      "id": "mag-049",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der Hang rücklings",
+      "english": "dorsal hang / hang rearways",
+      "abbr_de": "Hang rl.",
+      "abbr_en": null
+    },
+    {
+      "id": "mag-050",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der Kipphang",
+      "english": "inverted pike hang",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-051",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der Oberarmstand",
+      "english": "upper arm stand / shoulder stand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-052",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der V-Stütz",
+      "english": "V-sit",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-053",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Heben",
+      "english": "press (strength press)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-054",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Senken",
+      "english": "lowering / lower",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-055",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Wiederfassen",
+      "english": "regrasp / catching",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-056",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Grifflösen",
+      "english": "grip release",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-057",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Anschwingen",
+      "english": "initial swing / pre-swing (to start exercise)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-058",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Vorgrätschen",
+      "english": "straddle cut forward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-059",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Rückgrätschen",
+      "english": "straddle cut backward (PB / HB)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-060",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Vorflanken",
+      "english": "flank over / front flank",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-061",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Rückflanken",
+      "english": "flank backward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-062",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Abrollen",
+      "english": "roll-out / roll forward to hang",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-063",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Überrollen",
+      "english": "roll over",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-064",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "die Landevorbereitung",
+      "english": "preparation for landing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-065",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "die Öffnungsphase",
+      "english": "opening phase (before landing)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-066",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der Schulterwinkel",
+      "english": "shoulder angle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-067",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "die Schulterlinie / die Schulterhorizontale",
+      "english": "shoulder line / shoulder horizontal line",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-068",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der Stützarm",
+      "english": "supporting arm",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-069",
+      "level": 2,
+      "category": "floor",
+      "german": "nichtakrobatisches Element",
+      "english": "non-acrobatic element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-070",
+      "level": 2,
+      "category": "floor",
+      "german": "das Kraftelement",
+      "english": "strength element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-071",
+      "level": 2,
+      "category": "floor",
+      "german": "das Krafthalteelement / das Krafthalteteil",
+      "english": "strength hold element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-072",
+      "level": 2,
+      "category": "floor",
+      "german": "das Gleichgewichtselement",
+      "english": "balance element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-073",
+      "level": 2,
+      "category": "floor",
+      "german": "das Beweglichkeitselement",
+      "english": "flexibility element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-074",
+      "level": 2,
+      "category": "floor",
+      "german": "der Schweizer / der Schweizer Handstand",
+      "english": "Swiss press to handstand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-075",
+      "level": 2,
+      "category": "floor",
+      "german": "der Hechtüberschlag",
+      "english": "flyspring",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-076",
+      "level": 2,
+      "category": "floor",
+      "german": "der Einzelsalto",
+      "english": "single salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-077",
+      "level": 2,
+      "category": "floor",
+      "german": "die Kreisflanke",
+      "english": "circle (pommel horse / floor)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-078",
+      "level": 2,
+      "category": "pommel_horse",
+      "german": "der Kreisschwung",
+      "english": "circular swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-079",
+      "level": 2,
+      "category": "pommel_horse",
+      "german": "die Doppelschere",
+      "english": "double scissor",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-080",
+      "level": 2,
+      "category": "pommel_horse",
+      "german": "das Einspreizen",
+      "english": "leg cut in (pommel horse)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-081",
+      "level": 2,
+      "category": "pommel_horse",
+      "german": "das Rückspreizen",
+      "english": "leg cut / undercut backward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-082",
+      "level": 2,
+      "category": "pommel_horse",
+      "german": "der Wendeschwung / die Wende",
+      "english": "wendeswing / wende",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-083",
+      "level": 2,
+      "category": "pommel_horse",
+      "german": "der Kehrschwung",
+      "english": "kehrswing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-084",
+      "level": 2,
+      "category": "pommel_horse",
+      "german": "das Wandern / das Wanderelement",
+      "english": "travel / travel element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-085",
+      "level": 2,
+      "category": "pommel_horse",
+      "german": "der Auftaktschritt / der Auftaktsprung",
+      "english": "approach step / approach hop",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-086",
+      "level": 2,
+      "category": "pommel_horse",
+      "german": "der Handstandabgang",
+      "english": "handstand dismount",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-087",
+      "level": 2,
+      "category": "rings",
+      "german": "die Stemme vorwärts",
+      "english": "forward uprise / front uprise",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-088",
+      "level": 2,
+      "category": "rings",
+      "german": "die Stemme rückwärts",
+      "english": "backward uprise / back uprise",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-089",
+      "level": 2,
+      "category": "rings",
+      "german": "die Zugstemme",
+      "english": "vertical pull-up (strength pull)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-090",
+      "level": 2,
+      "category": "rings",
+      "german": "der Kreuzhang",
+      "english": "cross / iron cross",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-091",
+      "level": 2,
+      "category": "rings",
+      "german": "die Hangwaage vorlings",
+      "english": "hanging scale frontways (front lever)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-092",
+      "level": 2,
+      "category": "rings",
+      "german": "die Hangwaage rücklings",
+      "english": "hanging scale rearways (back lever)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-093",
+      "level": 2,
+      "category": "rings",
+      "german": "die Stützwaage gegrätscht",
+      "english": "support scale straddled (straddle planche)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-094",
+      "level": 2,
+      "category": "rings",
+      "german": "der Felgaufschwung",
+      "english": "felge upward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-095",
+      "level": 2,
+      "category": "rings",
+      "german": "die Kippe rückwärts / die Kreuzkippe",
+      "english": "back kip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-096",
+      "level": 2,
+      "category": "rings",
+      "german": "das Einkugeln",
+      "english": "inlocate",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-097",
+      "level": 2,
+      "category": "vault",
+      "german": "der Überschlagsprung",
+      "english": "handspring vault",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-098",
+      "level": 2,
+      "category": "vault",
+      "german": "der Landebereich",
+      "english": "landing area",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-099",
+      "level": 2,
+      "category": "vault",
+      "german": "die Landungsphase",
+      "english": "landing phase",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-100",
+      "level": 2,
+      "category": "vault",
+      "german": "der Einturnsprung",
+      "english": "warm-up vault",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-101",
+      "level": 2,
+      "category": "vault",
+      "german": "die Anzeigetafel",
+      "english": "flashboard / scoreboard",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-102",
+      "level": 2,
+      "category": "parallel_bars",
+      "german": "die Stützkehre (vw. / rw.)",
+      "english": "Stützkehr (fwd / bwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-103",
+      "level": 2,
+      "category": "parallel_bars",
+      "german": "die hohe Wende",
+      "english": "high wende",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-104",
+      "level": 2,
+      "category": "horizontal_bar",
+      "german": "der Langhangschwung",
+      "english": "long hang swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-105",
+      "level": 2,
+      "category": "horizontal_bar",
+      "german": "der Riesenumschwung",
+      "english": "giant swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-106",
+      "level": 2,
+      "category": "horizontal_bar",
+      "german": "stangennah / stangennahes Element",
+      "english": "in-bar / in-bar element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-107",
+      "level": 2,
+      "category": "horizontal_bar",
+      "german": "der Grätschumschwung (vw. / rw.)",
+      "english": "free straddle circle (fwd / bwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-108",
+      "level": 2,
+      "category": "horizontal_bar",
+      "german": "der Felgunterschwung",
+      "english": "felge underswing / free hip circle through handstand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-109",
+      "level": 2,
+      "category": "horizontal_bar",
+      "german": "der Endo",
+      "english": "Endo (free circle forward through handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-110",
+      "level": 2,
+      "category": "horizontal_bar",
+      "german": "der Weiler",
+      "english": "Weiler (free hip circle forward from handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-111",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "das Laufen im Handstand",
+      "english": "walking in handstand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-112",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "die tiefe Landung",
+      "english": "low landing (hips below knees)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-113",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "das Absenken der Beine",
+      "english": "lowering of legs",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-114",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "die Hüftbeugung",
+      "english": "hip bend / hip break",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-115",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "die Armbeugung",
+      "english": "arm bend",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-116",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "die Kniebeugung",
+      "english": "knee flexion",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-117",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "die Körperstreckung",
+      "english": "body extension",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-118",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "das Schließen der Beine",
+      "english": "closing of the legs",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-119",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "die Haltezeit",
+      "english": "hold duration / time of hold",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-120",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "der Krafteinsatz",
+      "english": "use of strength",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-121",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "einfache Schritte",
+      "english": "simple steps (without choreography)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-122",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "unkontrollierte Landung",
+      "english": "uncontrolled landing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-123",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "mangelnde Flexibilität",
+      "english": "lack of flexibility",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-124",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "das Ablegen",
+      "english": "layaway (reversing swing downward)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-125",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "die Schwungumkehr",
+      "english": "reversal of direction (swing)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-126",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "das Ausschultern",
+      "english": "dislocation / inlocation (shoulder turn-over)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-127",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "das Ausbücken",
+      "english": "stoop out / stoop exit",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-128",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "das Überfallen",
+      "english": "fall over (from handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-129",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "der Doppelellgriff / der beidarmige Ellgriff",
+      "english": "double el-grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-130",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "der einarmige Ellgriff",
+      "english": "one-arm el-grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-131",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "der Einarmgriff",
+      "english": "one-hand grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-132",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "der Drehgriff (eingedreht / ausgedreht)",
+      "english": "rotated grip (pronated / supinated)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-133",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "der Übergriff (falscher Griff)",
+      "english": "false grip (over grip)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-134",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "die Bewegungsebene",
+      "english": "plane of movement",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-135",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "der Körperschwerpunkt",
+      "english": "center of gravity",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-136",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "die untere Senkrechte",
+      "english": "bottom vertical (swing through the bottom)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-137",
+      "level": 3,
+      "category": "floor",
+      "german": "der Manna / Spitzwinkelstütz Beine waagerecht",
+      "english": "Manna (V-sit with legs horizontal)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-138",
+      "level": 3,
+      "category": "floor",
+      "german": "der Japanerhandstand",
+      "english": "Japanese handstand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-139",
+      "level": 3,
+      "category": "floor",
+      "german": "der Krafthandstand",
+      "english": "strength handstand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-140",
+      "level": 3,
+      "category": "floor",
+      "german": "das Krafthebeelement",
+      "english": "strength press element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-141",
+      "level": 3,
+      "category": "floor",
+      "german": "die Endorolle",
+      "english": "Endo roll (to handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-142",
+      "level": 3,
+      "category": "floor",
+      "german": "der Mehrfachsalto",
+      "english": "multiple salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-143",
+      "level": 3,
+      "category": "floor",
+      "german": "der Dreifachsalto",
+      "english": "triple salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-144",
+      "level": 3,
+      "category": "floor",
+      "german": "der Kontersalto",
+      "english": "counter salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-145",
+      "level": 3,
+      "category": "floor",
+      "german": "die Eckverbindung",
+      "english": "corner connection",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-146",
+      "level": 3,
+      "category": "floor",
+      "german": "die Thomasflanke / die gespreizte Kreisflanke",
+      "english": "flair / Thomas flair",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-147",
+      "level": 3,
+      "category": "floor",
+      "german": "die Spindel",
+      "english": "spindle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-148",
+      "level": 3,
+      "category": "floor",
+      "german": "der Russenwendeschwung",
+      "english": "Russian wendeswing",
+      "abbr_de": "RWS",
+      "abbr_en": null
+    },
+    {
+      "id": "mag-149",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "das Querwandern / die Wanderflanke im Querstütz",
+      "english": "travel in cross support",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-150",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "das Seitwandern",
+      "english": "travel in side support",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-151",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "der Transport",
+      "english": "travel / hand transfer across horse",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-152",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "das 3/3 Wandern",
+      "english": "3/3 travel (full horse length)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-153",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "die Kreiskehre",
+      "english": "double rear (kehr)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-154",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "die Tschechenkehre",
+      "english": "Czechkehre",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-155",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "die Schwabenflanke",
+      "english": "Schwabenflank",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-156",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "das Einpauschenelement",
+      "english": "single-pommel element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-157",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "die Einpauschenverbindung",
+      "english": "combined element on one pommel",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-158",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "das Flop-Element / der Flop",
+      "english": "flop element / flop",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-159",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "das direkte Stöckli A",
+      "english": "Direct Stöckli A",
+      "abbr_de": "DSA",
+      "abbr_en": "DSA"
+    },
+    {
+      "id": "mag-160",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "das direkte Stöckli B",
+      "english": "Direct Stöckli B",
+      "abbr_de": "DSB",
+      "abbr_en": "DSB"
+    },
+    {
+      "id": "mag-161",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "das Stöckli umgekehrt",
+      "english": "Reverse Stöckli",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-162",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "das direkte Tramlot",
+      "english": "Direct Tramlot",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-163",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "der Magyar",
+      "english": "Magyar (3/3 travel forward in cross support)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-164",
+      "level": 3,
+      "category": "pommel_horse",
+      "german": "der Sivado",
+      "english": "Sivado (3/3 travel backward in cross support)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-165",
+      "level": 3,
+      "category": "rings",
+      "german": "der Kreuzhang mit Vorhalte / Winkelhalte",
+      "english": "L-cross",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-166",
+      "level": 3,
+      "category": "rings",
+      "german": "der V-Kreuzhang",
+      "english": "V-cross",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-167",
+      "level": 3,
+      "category": "rings",
+      "german": "das Kopfkreuz",
+      "english": "inverted cross",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-168",
+      "level": 3,
+      "category": "rings",
+      "german": "die Schwalbe",
+      "english": "swallow / Maltese cross (Hirondelle)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-169",
+      "level": 3,
+      "category": "rings",
+      "german": "die Schwalbe umgekehrt",
+      "english": "inverted swallow",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-170",
+      "level": 3,
+      "category": "rings",
+      "german": "die langsame Rolle (vw. / rw.)",
+      "english": "slow roll (fwd / bwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-171",
+      "level": 3,
+      "category": "rings",
+      "german": "der Honma",
+      "english": "Honma (bwd swing to salto fwd piked to support)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-172",
+      "level": 3,
+      "category": "rings",
+      "german": "der Azarian",
+      "english": "Azarian (slow roll bwd straight to cross)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-173",
+      "level": 3,
+      "category": "rings",
+      "german": "der Nakayama",
+      "english": "Nakayama (pull from back lever to cross)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-174",
+      "level": 3,
+      "category": "rings",
+      "german": "der Yamawaki (Ringe)",
+      "english": "Yamawaki (double salto fwd tucked to hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-175",
+      "level": 3,
+      "category": "rings",
+      "german": "der Jonasson",
+      "english": "Jonasson (double salto fwd piked or straight to hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-176",
+      "level": 3,
+      "category": "rings",
+      "german": "das Schwingen der Seile",
+      "english": "swing of cables",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-177",
+      "level": 3,
+      "category": "vault",
+      "german": "der Kasamatsu",
+      "english": "Kasamatsu (Tsukahara with 1/1 twist)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-178",
+      "level": 3,
+      "category": "vault",
+      "german": "der Roche",
+      "english": "Roche (handspring double salto fwd tucked)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-179",
+      "level": 3,
+      "category": "vault",
+      "german": "der Blanik",
+      "english": "Blanik (handspring double salto fwd piked)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-180",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "der Diamidov",
+      "english": "Diamidov (swing fwd with 1/1 turn on 1 arm to handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-181",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "der Healy",
+      "english": "Healy (360° turn on one arm from handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-182",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "der Moy",
+      "english": "Moy (swing down to hang, swing fwd to support)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-183",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "der Tippelt",
+      "english": "Tippelt (Moy piked with straddle cut bwd to handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-184",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "der Bhavsar",
+      "english": "Bhavsar (swing fwd, straddle cut bwd, regrasp straight at horizontal)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-185",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "der Kato / der Kato-Sprung",
+      "english": "Kato (bent arm swing fwd to hop 1/2 turn to support)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-186",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "der Kenmotsu",
+      "english": "Kenmotsu (giant swing bwd to handstand with 1/2 turn)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-187",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "die Felge an einem Holm",
+      "english": "shoot up (parallel bars)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-188",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "der 5/4 Salto",
+      "english": "5/4 salto (to upper arm hang or hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-189",
+      "level": 3,
+      "category": "parallel_bars",
+      "german": "der Grätschsalto",
+      "english": "straddled salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-190",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "der gesprungene Riesenumschwung",
+      "english": "flying giant swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-191",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "der einarmige Riesen",
+      "english": "one-arm giant swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-192",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "der Russen-Riesenumschwung / der Russenriesen",
+      "english": "Russian giant (giant swing rearways fwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-193",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "der Tschechen-Riesenumschwung / der Tschechenriesen",
+      "english": "Czech giant swing (giant swing rearways bwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-194",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "der Steinemann / die Steinemann-Stemme",
+      "english": "Steineman uprise (dorsal hang uprise fwd to rear support)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-195",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "der Gienger",
+      "english": "Gienger (swing fwd and salto bwd piked with 1/2 turn to hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-196",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "der Markelov",
+      "english": "Markelov (back uprise and straddled hecht with 1/2 turn to hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-197",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "der Voronin",
+      "english": "Voronin (back uprise and piked vault with 1/2 turn to hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-198",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "der Überschlag rücklings rückwärts",
+      "english": "back toss (to dorsal hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-199",
+      "level": 3,
+      "category": "horizontal_bar",
+      "german": "das Einsteigen",
+      "english": "entry (into Endo, Stalder, Weiler)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-200",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Winkelabweichung",
+      "english": "angular deviation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-201",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "der Positionsfehler",
+      "english": "positional error",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-202",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "der Ästhetikfehler",
+      "english": "aesthetic error",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-203",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "der Kompositionsfehler",
+      "english": "compositional error",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-204",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "undeutliche Position / unklare Körperposition",
+      "english": "non-distinct position",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-205",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Unterbrechung der Übung ohne Sturz",
+      "english": "interruption of exercise without fall",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-206",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Unterbrechung in der Aufwärtsbewegung",
+      "english": "interruption in upward movement",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-207",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Bewegungsunterbrechung",
+      "english": "interruption of movement",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-208",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Schwungunterbrechung",
+      "english": "interruption of swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-209",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "der Zwischenstütz / zusätzlicher Stütz",
+      "english": "intermediate support / additional hand support",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-210",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die unvorbereitete Landung",
+      "english": "unprepared landing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-211",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "mangelnde Streckung vor der Landung",
+      "english": "lack of extension in preparation for landing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-212",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "untypisches Grätschen",
+      "english": "atypical straddle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-213",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "Kraft mit Schwung / Schwung mit Kraft",
+      "english": "strength with swing / swing with strength",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-214",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Achsenabweichung",
+      "english": "oblique position / axis deviation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-215",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "schräges Landen",
+      "english": "landing obliquely",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-216",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Drehprobleme",
+      "english": "turning problems",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-217",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "der Handfehler",
+      "english": "hand stepping error (pommel horse)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-218",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "der Höhenanstieg",
+      "english": "rise in height (flight or vault)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-219",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Busnari",
+      "english": "Busnari (reverse Stöckli or DSA through handstand, 3/3 travel, 360° to flairs)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-220",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Sohn / die Sohn-Technik",
+      "english": "Sohn / Sohn technique (kehr with 1/1 turn on 1 pommel)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-221",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Bezugo / die Bezugo-Technik",
+      "english": "Bezugo / Bezugo technique (reverse Stöckli with 360° on 1 pommel)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-222",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Tong Fei",
+      "english": "Tong Fei (Russian wendeswing fwd over both pommels)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-223",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Wu Guonian",
+      "english": "Wu Guonian (3/3 Russian travel 720°+ with hands between pommels)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-224",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Roth",
+      "english": "Roth (Russian wendeswing 360° with 3/3 travel)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-225",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Bertoncelj",
+      "english": "Bertoncelj (kehr 270° on 1 pommel from side to cross)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-226",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Davtyan",
+      "english": "Davtyan (reverse Stöckli 270° to cross support on 1 pommel)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-227",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Mikulak",
+      "english": "Mikulak (double scissor fwd with hop 3/3)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-228",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Moguilny",
+      "english": "Moguilny (kehre fwd, reverse Stöckli, kehre fwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-229",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Belenki",
+      "english": "Belenki (kehre bwd, kehre fwd, kehre bwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-230",
+      "level": 4,
+      "category": "pommel_horse",
+      "german": "der Kolyvanov",
+      "english": "Kolyvanov (circle or flair to handstand 3/3 travel 450°+ dismount)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-231",
+      "level": 4,
+      "category": "rings",
+      "german": "der Chechi",
+      "english": "Chechi (uprise fwd and counter salto fwd to bwd swing in hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-232",
+      "level": 4,
+      "category": "rings",
+      "german": "der Balandin",
+      "english": "Balandin (vertical pull-up from hang to swallow, planche, or inverted cross)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-233",
+      "level": 4,
+      "category": "rings",
+      "german": "der Guczoghy",
+      "english": "Guczoghy (tucked double salto bwd to hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-234",
+      "level": 4,
+      "category": "vault",
+      "german": "der Dragulescu",
+      "english": "Dragulescu (handspring double salto fwd tucked with 1/2 turn)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-235",
+      "level": 4,
+      "category": "vault",
+      "german": "der Melissanidis",
+      "english": "Melissanidis (Yurchenko double salto bwd tucked)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-236",
+      "level": 4,
+      "category": "parallel_bars",
+      "german": "der Makuts",
+      "english": "Makuts (3/4 Diamidov and 3/4 Healy to support)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-237",
+      "level": 4,
+      "category": "parallel_bars",
+      "german": "der Belle",
+      "english": "Belle (giant swing bwd to double salto tucked to upper arm hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-238",
+      "level": 4,
+      "category": "parallel_bars",
+      "german": "der Morisue",
+      "english": "Morisue (double salto bwd tucked to upper arm hang from support)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-239",
+      "level": 4,
+      "category": "parallel_bars",
+      "german": "der Gatson",
+      "english": "Gatson (swing bwd with 1/1 turn hop to handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-240",
+      "level": 4,
+      "category": "parallel_bars",
+      "german": "der Chiarlo",
+      "english": "Chiarlo (Felge to one-rail handstand connected to Healy)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-241",
+      "level": 4,
+      "category": "parallel_bars",
+      "german": "der Piasecky",
+      "english": "Piasecky (giant swing bwd to one-rail handstand connected to Healy)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-242",
+      "level": 4,
+      "category": "parallel_bars",
+      "german": "der Dimitrenko",
+      "english": "Dimitrenko (roll bwd with salto bwd tucked to upper arm hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-243",
+      "level": 4,
+      "category": "parallel_bars",
+      "german": "der Bilozerchev",
+      "english": "Bilozerchev (Stützkehr fwd to one-rail handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-244",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Quast",
+      "english": "Quast (flying giant swing bwd with 1/1 turn)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-245",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Rybalko",
+      "english": "Rybalko (giant swing bwd with hop 3/2 turn to el-grip)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-246",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Zou Li Min",
+      "english": "Zou Li Min (one-arm giant fwd 1/1 to el-grip and 1/1 to undergrip)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-247",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Köste",
+      "english": "Köste (Steineman uprise with stoop to handstand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-248",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Piatti",
+      "english": "Piatti (Stalder or free hip circle bwd to Tkatchev)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-249",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Gaylord",
+      "english": "Gaylord (salto fwd tucked over the bar)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-250",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Pegan",
+      "english": "Pegan (Gaylord with 1/2 turn)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-251",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Kovacs",
+      "english": "Kovacs (double salto bwd tucked over the bar)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-252",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Kolman",
+      "english": "Kolman (Kovacs with 1/1 twist)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-253",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Cassina",
+      "english": "Cassina (Kovacs straight with 1/1 twist)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-254",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Bretschneider",
+      "english": "Bretschneider (Kovacs tucked with 2/1 twist)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-255",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Miyachi",
+      "english": "Miyachi (Kovacs straight with 2/1 twist)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-256",
+      "level": 4,
+      "category": "horizontal_bar",
+      "german": "der Walstrom",
+      "english": "Walstrom (back uprise and straight hecht with 3/2 turn to hang)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-257",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Technische Komitee Kunstturnen Männer",
+      "english": "Men's Technical Committee",
+      "abbr_de": "TK",
+      "abbr_en": "MTC"
+    },
+    {
+      "id": "mag-258",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Schiedsgericht",
+      "english": "Jury of Appeal",
+      "abbr_de": null,
+      "abbr_en": "JoA"
+    },
+    {
+      "id": "mag-259",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Gerätebeauftragte",
+      "english": "Apparatus Supervisor (MAG term)",
+      "abbr_de": null,
+      "abbr_en": "AS"
+    },
+    {
+      "id": "mag-260",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Elementgruppe",
+      "english": "Element Group",
+      "abbr_de": "EG",
+      "abbr_en": "EG"
+    },
+    {
+      "id": "mag-261",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Elementgruppenanforderung",
+      "english": "Element Group Requirement",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-262",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Abgangsgruppe",
+      "english": "Dismount Group",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-263",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Nichtanerkennung",
+      "english": "Non-recognition",
+      "abbr_de": "NA",
+      "abbr_en": "NR"
+    },
+    {
+      "id": "mag-264",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Standbonus / die Landung im sicheren Stand",
+      "english": "stick bonus / stick landing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-265",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Verbindungsbonus / die Verbindungsbonifikation",
+      "english": "connection points / connection bonus",
+      "abbr_de": "CV",
+      "abbr_en": "CV"
+    },
+    {
+      "id": "mag-266",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Code-Identifikationsnummer",
+      "english": "Code Identification Number",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-267",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Schwierigkeitstabelle / die Elementtabelle",
+      "english": "Difficulty Table",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-268",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die spezielle Wiederholung",
+      "english": "special repetition",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-269",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Vorelement",
+      "english": "pre-element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-270",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Zwischenelement",
+      "english": "intermediate element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-271",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Werterhöhung / die Aufwertung",
+      "english": "upgrade in value",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-272",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das An- und Abmelden",
+      "english": "acknowledging D1 judge before and after exercise",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-273",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Athletenvertreter",
+      "english": "Athletes' Representative",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-274",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Betreuerstab",
+      "english": "athletes' entourage",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-275",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Disziplinarkommission",
+      "english": "Disciplinary Commission",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-276",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Berechnungspersonal",
+      "english": "competition scoring personnel",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-277",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Gesamtpunktzahl der Mannschaft",
+      "english": "Team's Total Score",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-278",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Mehrkampf-Endnote",
+      "english": "All-Around Score",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-279",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Mannschaftsturner",
+      "english": "team gymnast",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-280",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Einzelturner",
+      "english": "individual gymnast",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-281",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Mannschaftsverstoß",
+      "english": "team violation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-282",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Arbeitsplan",
+      "english": "work plan",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-283",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Videowiederholung",
+      "english": "video review",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "mag-284",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Benennung neuer Elemente",
+      "english": "naming of new elements",
+      "abbr_de": null,
+      "abbr_en": null
+    }
+  ]
+}

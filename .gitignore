@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build & bundler outputs
+build/
+dist/
+dev-dist/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Browser verification screenshots, traces & test artifacts
+.playwright-cli/
+playwright-report/
+test-results/
+screenshots/
+*.png
+!public/pwa-192x192.png
+!public/pwa-512x512.png
+!public/pwa-maskable-512x512.png
+!public/apple-touch-icon.png
+
+# AI Studio & design mockup artifacts (not used at runtime)
+.aistudio/
+src/assets/images/krukko_*.jpg
+
+# Environment & secrets
+.env*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,253 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Krucco Dual-Theme Design Tokens (Default: Style 3 — Chalk & Dusty Rose-Red)
+   ========================================================================== */
+
+:root,
+:root[data-accent="rose"] {
+  --bg-canvas: #faf8f8;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4ecec;
+  --bg-elevated: #ffffff;
+  --border-subtle: #ebe2e3;
+  --border-strong: #d8cbcd;
+  --text-primary: #1a1718;
+  --text-secondary: #4e4749;
+  --text-muted: #766d70;
+  --ring-track: #f1e3e5;
+  --accent: #c95b63;
+  --accent-hover: #b44b53;
+  --accent-soft: #f7e6e8;
+  --accent-soft-hover: #f1d5d8;
+  --accent-contrast: #ffffff;
+}
+
+.dark,
+.dark[data-accent="rose"] {
+  --bg-canvas: #141316;
+  --bg-surface: #1d1b20;
+  --bg-subtle: #26232a;
+  --bg-elevated: #242128;
+  --border-subtle: #2f2b34;
+  --border-strong: #423d48;
+  --text-primary: #f5f2f3;
+  --text-secondary: #cbc4c7;
+  --text-muted: #988f93;
+  --ring-track: #2e2428;
+  --accent: #e57f87;
+  --accent-hover: #ee939a;
+  --accent-soft: #352126;
+  --accent-soft-hover: #442a30;
+  --accent-contrast: #191214;
+}
+
+/* Accent Preset 1: Soft Coral Red */
+:root[data-accent="coral"] {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f4f8;
+  --border-subtle: #e5e9f0;
+  --border-strong: #d0d7e2;
+  --ring-track: #f3e4e4;
+  --accent: #d95d5b;
+  --accent-hover: #c34c4a;
+  --accent-soft: #fbe9e9;
+  --accent-soft-hover: #f6d7d7;
+  --accent-contrast: #ffffff;
+}
+
+.dark[data-accent="coral"] {
+  --bg-canvas: #11151c;
+  --bg-surface: #191f29;
+  --bg-subtle: #222a36;
+  --border-subtle: #2a3342;
+  --border-strong: #3b4659;
+  --ring-track: #322427;
+  --accent: #eb7371;
+  --accent-hover: #f28785;
+  --accent-soft: #362124;
+  --accent-soft-hover: #462a2e;
+  --accent-contrast: #1a1112;
+}
+
+/* Accent Preset 2: Muted Alpine Crimson */
+:root[data-accent="crimson"] {
+  --bg-canvas: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2f1f2;
+  --border-subtle: #e6e4e6;
+  --border-strong: #d1ced2;
+  --ring-track: #efe1e3;
+  --accent: #b8434e;
+  --accent-hover: #a13741;
+  --accent-soft: #f6e4e6;
+  --accent-soft-hover: #efd1d4;
+  --accent-contrast: #ffffff;
+}
+
+.dark[data-accent="crimson"] {
+  --bg-canvas: #121318;
+  --bg-surface: #1b1c23;
+  --bg-subtle: #242630;
+  --border-subtle: #2d2f3b;
+  --border-strong: #404352;
+  --ring-track: #302025;
+  --accent: #e06b75;
+  --accent-hover: #ea8089;
+  --accent-soft: #341e23;
+  --accent-soft-hover: #44272d;
+  --accent-contrast: #1a1012;
+}
+
+/* Accent Preset 4: Athletic Cobalt */
+:root[data-accent="cobalt"] {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eef3f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --ring-track: #e1ebf7;
+  --accent: #2b62b8;
+  --accent-hover: #22519b;
+  --accent-soft: #e6effa;
+  --accent-soft-hover: #d5e5f7;
+  --accent-contrast: #ffffff;
+}
+
+.dark[data-accent="cobalt"] {
+  --bg-canvas: #11151d;
+  --bg-surface: #181e2a;
+  --bg-subtle: #212938;
+  --border-subtle: #293346;
+  --border-strong: #3b4861;
+  --ring-track: #1f2b3f;
+  --accent: #6395e8;
+  --accent-hover: #7ba6ee;
+  --accent-soft: #1d2b42;
+  --accent-soft-hover: #263956;
+  --accent-contrast: #0d1524;
+}
+
+/* ==========================================================================
+   Typography & Base Ergonomics
+   ========================================================================== */
+
+@layer base {
+  html {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    text-wrap: balance;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Safe area padding for iOS standalone PWA */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Distinct Color-Coded Semantic Rating Buttons (Again / Hard / Good / Easy) */
+.rating-btn-again {
+  background-color: #fdecef;
+  border-color: #e8b4bc;
+  color: #9e2a38;
+}
+.rating-btn-again:hover {
+  background-color: #fadbe0;
+}
+.dark .rating-btn-again {
+  background-color: #381c21;
+  border-color: #6e323c;
+  color: #fca5af;
+}
+.dark .rating-btn-again:hover {
+  background-color: #472229;
+}
+
+.rating-btn-hard {
+  background-color: #fdf3e3;
+  border-color: #e7c998;
+  color: #94530e;
+}
+.rating-btn-hard:hover {
+  background-color: #fae7c9;
+}
+.dark .rating-btn-hard {
+  background-color: #352614;
+  border-color: #6a4c25;
+  color: #fcd38d;
+}
+.dark .rating-btn-hard:hover {
+  background-color: #443119;
+}
+
+.rating-btn-good {
+  background-color: #e8f6ee;
+  border-color: #a7d8bc;
+  color: #1d6b45;
+}
+.rating-btn-good:hover {
+  background-color: #d5eedf;
+}
+.dark .rating-btn-good {
+  background-color: #173024;
+  border-color: #2e6249;
+  color: #8ce2b7;
+}
+.dark .rating-btn-good:hover {
+  background-color: #1e3e2e;
+}
+
+.rating-btn-easy {
+  background-color: #e8f2fc;
+  border-color: #a9cbef;
+  color: #1d558f;
+}
+.rating-btn-easy:hover {
+  background-color: #d5e7f9;
+}
+.dark .rating-btn-easy {
+  background-color: #18293d;
+  border-color: #31547a;
+  color: #94c6fa;
+}
+.dark .rating-btn-easy:hover {
+  background-color: #1f3650;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

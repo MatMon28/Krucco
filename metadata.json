@@ -1,0 +1,8 @@
+{
+  "name": "Krucco",
+  "description": "Minimalist offline-first German artistic gymnastics flashcards PWA with authentic Anki spaced repetition and 590 official FIG MAG & WAG terms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

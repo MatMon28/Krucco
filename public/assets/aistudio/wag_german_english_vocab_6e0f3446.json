@@ -1,0 +1,2830 @@
+{
+  "schema_version": "1.0",
+  "discipline": "WAG",
+  "source": "FIG Women's Artistic Gymnastics Code of Points 2025-2028 (German & English)",
+  "total_terms": 306,
+  "levels": [
+    {
+      "level": 1,
+      "id": "beginner_foundations",
+      "name": "Beginner & Foundations",
+      "description": "Apparatus, basic equipment, directions, core body positions, attire, and fundamental movements."
+    },
+    {
+      "level": 2,
+      "id": "low_to_intermediate",
+      "name": "Low-to-Intermediate Gymnastics",
+      "description": "Core skills across all four apparatus, basic dance and acro terms, routine structure, and everyday execution/landing faults."
+    },
+    {
+      "level": 3,
+      "id": "intermediate_to_advanced",
+      "name": "Intermediate-to-Advanced Gymnastics",
+      "description": "Complex circling, flight, and twisting skills, grips, artistry concepts, and competition mechanics."
+    },
+    {
+      "level": 4,
+      "id": "elite_judging_cop",
+      "name": "Elite, Judging & Code of Points",
+      "description": "Scoring architecture, judging panels, technical rules, bonuses, penalties, and specialized notation/skills."
+    }
+  ],
+  "categories": [
+    {
+      "id": "general_equipment",
+      "name_en": "General & Equipment",
+      "name_de": "Allgemeines & Geräte"
+    },
+    {
+      "id": "positions_directions",
+      "name_en": "Positions, Axes & Directions",
+      "name_de": "Positionen, Achsen & Richtungen"
+    },
+    {
+      "id": "vault",
+      "name_en": "Vault (VT)",
+      "name_de": "Sprung (VT)"
+    },
+    {
+      "id": "uneven_bars",
+      "name_en": "Uneven Bars (UB)",
+      "name_de": "Stufenbarren (UB)"
+    },
+    {
+      "id": "beam_floor_dance",
+      "name_en": "Beam & Floor — Dance",
+      "name_de": "Schwebebalken & Boden — Gymnastik"
+    },
+    {
+      "id": "beam_floor_acro",
+      "name_en": "Beam & Floor — Acro",
+      "name_de": "Schwebebalken & Boden — Akrobatik"
+    },
+    {
+      "id": "execution_artistry_faults",
+      "name_en": "Execution, Artistry & Faults",
+      "name_de": "Ausführung, Künstlerischer Wert & Fehler"
+    },
+    {
+      "id": "competition_scoring_rules",
+      "name_en": "Competition, Scoring & Rules",
+      "name_de": "Wettkampf, Wertung & Regeln"
+    }
+  ],
+  "terms": [
+    {
+      "id": "wag-001",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Gerätturnen Frauen / Kunstturnen Frauen",
+      "english": "Women's Artistic Gymnastics",
+      "abbr_de": "WAG",
+      "abbr_en": "WAG"
+    },
+    {
+      "id": "wag-002",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Gerät (Pl. die Geräte)",
+      "english": "apparatus",
+      "abbr_de": "App",
+      "abbr_en": "App"
+    },
+    {
+      "id": "wag-003",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Sprung",
+      "english": "Vault",
+      "abbr_de": "VT",
+      "abbr_en": "VT"
+    },
+    {
+      "id": "wag-004",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Stufenbarren",
+      "english": "Uneven Bars",
+      "abbr_de": "UB",
+      "abbr_en": "UB"
+    },
+    {
+      "id": "wag-005",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Schwebebalken",
+      "english": "Balance Beam",
+      "abbr_de": "BB",
+      "abbr_en": "BB"
+    },
+    {
+      "id": "wag-006",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Boden",
+      "english": "Floor Exercise",
+      "abbr_de": "FX",
+      "abbr_en": "FX"
+    },
+    {
+      "id": "wag-007",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der obere Holm",
+      "english": "High Bar",
+      "abbr_de": "oH",
+      "abbr_en": "HB"
+    },
+    {
+      "id": "wag-008",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der untere Holm",
+      "english": "Low Bar",
+      "abbr_de": "uH",
+      "abbr_en": "LB"
+    },
+    {
+      "id": "wag-009",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Turnerin",
+      "english": "gymnast (female)",
+      "abbr_de": "Gym",
+      "abbr_en": "Gym"
+    },
+    {
+      "id": "wag-010",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der/die Trainer*in",
+      "english": "coach",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-011",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der/die Kampfrichter*in",
+      "english": "judge",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-012",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Übung",
+      "english": "exercise / routine",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-013",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Angang",
+      "english": "mount",
+      "abbr_de": "MT",
+      "abbr_en": "MT"
+    },
+    {
+      "id": "wag-014",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Abgang",
+      "english": "dismount",
+      "abbr_de": "DMT",
+      "abbr_en": "DMT"
+    },
+    {
+      "id": "wag-015",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Matte",
+      "english": "mat",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-016",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Landematte",
+      "english": "landing mat",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-017",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Sprungbrett / das Absprungbrett",
+      "english": "springboard / take-off board",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-018",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Sprungtisch",
+      "english": "vaulting table",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-019",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Bodenfläche",
+      "english": "floor area / floor carpet",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-020",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das Magnesia",
+      "english": "magnesium / chalk",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-021",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der Turnanzug / der Gymnastikanzug",
+      "english": "leotard",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-022",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "der durchgehende Turnanzug",
+      "english": "unitard",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-023",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Turnschuhe",
+      "english": "gymnastic slippers",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-024",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Söckchen",
+      "english": "socks",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-025",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "das (Hand-)Riemchen / der Handschützer",
+      "english": "handguard / grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-026",
+      "level": 1,
+      "category": "general_equipment",
+      "german": "die Handgelenksbandage",
+      "english": "wrist wrap",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-027",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "vorwärts",
+      "english": "forward",
+      "abbr_de": "vw.",
+      "abbr_en": "fwd"
+    },
+    {
+      "id": "wag-028",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "rückwärts",
+      "english": "backward",
+      "abbr_de": "rw.",
+      "abbr_en": "bwd"
+    },
+    {
+      "id": "wag-029",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "seitwärts",
+      "english": "sideward",
+      "abbr_de": "sw.",
+      "abbr_en": "swd"
+    },
+    {
+      "id": "wag-030",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "gehockt / das Hocken",
+      "english": "tucked / tuck",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-031",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "gebückt / das Bücken",
+      "english": "piked / pike",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-032",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "gestreckt",
+      "english": "stretched / straight",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-033",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "gegrätscht / das Grätschen",
+      "english": "straddled / straddle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-034",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "gespreizt",
+      "english": "split / legs separated",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-035",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Hang",
+      "english": "hang",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-036",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Stütz",
+      "english": "support",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-037",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Handstand",
+      "english": "handstand",
+      "abbr_de": "HSTD",
+      "abbr_en": "HSTD"
+    },
+    {
+      "id": "wag-038",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Kopfstand",
+      "english": "headstand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-039",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Kniestand",
+      "english": "kneestand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-040",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Hockstand",
+      "english": "tuck stand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-041",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Ballenstand",
+      "english": "stand on the ball of the foot / toe-balance stand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-042",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Sitz",
+      "english": "sit position",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-043",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "die Bauchlage",
+      "english": "prone position",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-044",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "die Rückenlage",
+      "english": "supine position (on back)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-045",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Querspagat",
+      "english": "cross split",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-046",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Seitspagat",
+      "english": "side split",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-047",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "das Standbein",
+      "english": "support leg",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-048",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "das Spielbein / das Schwungbein",
+      "english": "free leg",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-049",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Anlauf",
+      "english": "run / run approach",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-050",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Absprung",
+      "english": "take-off",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-051",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "die Landung",
+      "english": "landing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-052",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "die Drehung",
+      "english": "turn",
+      "abbr_de": "Dre.",
+      "abbr_en": null
+    },
+    {
+      "id": "wag-053",
+      "level": 1,
+      "category": "positions_directions",
+      "german": "der Sprung (Element)",
+      "english": "jump / leap / hop",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-054",
+      "level": 1,
+      "category": "beam_floor_acro",
+      "german": "die Rolle vorwärts",
+      "english": "roll forward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-055",
+      "level": 1,
+      "category": "beam_floor_acro",
+      "german": "die Rolle rückwärts",
+      "english": "roll backward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-056",
+      "level": 1,
+      "category": "beam_floor_acro",
+      "german": "die Rolle seitwärts",
+      "english": "roll sideward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-057",
+      "level": 1,
+      "category": "execution_artistry_faults",
+      "german": "der Sturz",
+      "english": "fall",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-058",
+      "level": 1,
+      "category": "execution_artistry_faults",
+      "german": "gebeugte Arme",
+      "english": "bent arms",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-059",
+      "level": 1,
+      "category": "execution_artistry_faults",
+      "german": "gebeugte Knie",
+      "english": "bent knees",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-060",
+      "level": 1,
+      "category": "execution_artistry_faults",
+      "german": "geöffnete Beine / Knie",
+      "english": "leg or knee separations",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-061",
+      "level": 1,
+      "category": "execution_artistry_faults",
+      "german": "Füße nicht gestreckt / entspannt",
+      "english": "feet not pointed / relaxed",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-062",
+      "level": 2,
+      "category": "general_equipment",
+      "german": "die Zusatzmatte",
+      "english": "supplementary mat",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-063",
+      "level": 2,
+      "category": "general_equipment",
+      "german": "die Weichmatte",
+      "english": "soft mat",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-064",
+      "level": 2,
+      "category": "general_equipment",
+      "german": "die Anlaufbahn",
+      "english": "runway / vault run-up mat",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-065",
+      "level": 2,
+      "category": "general_equipment",
+      "german": "die Hilfestellung",
+      "english": "spotting assistance (help)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-066",
+      "level": 2,
+      "category": "general_equipment",
+      "german": "die Sicherheitsstellung / die Sicherung",
+      "english": "spotting / spotter",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-067",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "vorlings",
+      "english": "frontways",
+      "abbr_de": "vl.",
+      "abbr_en": null
+    },
+    {
+      "id": "wag-068",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "rücklings",
+      "english": "rearways",
+      "abbr_de": "rl.",
+      "abbr_en": null
+    },
+    {
+      "id": "wag-069",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "seitlings",
+      "english": "sideways",
+      "abbr_de": "sl.",
+      "abbr_en": null
+    },
+    {
+      "id": "wag-070",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Querverhalten",
+      "english": "cross position",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-071",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Seitverhalten",
+      "english": "side position",
+      "abbr_de": "SV",
+      "abbr_en": "SP"
+    },
+    {
+      "id": "wag-072",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "die Flugphase",
+      "english": "flight phase",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-073",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der Abdruck",
+      "english": "repulsion / push-off",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-074",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "die Körperposition",
+      "english": "body position (body shape in the air)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-075",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "die Körperhaltung",
+      "english": "body posture (when feet contact floor)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-076",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "die Körperausrichtung",
+      "english": "body alignment",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-077",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der Spreizwinkel",
+      "english": "split angle / leg separation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-078",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der Hüftwinkel",
+      "english": "hip angle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-079",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "der Kniewinkel",
+      "english": "knee angle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-080",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "die Rückbeuge",
+      "english": "upper back arch",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-081",
+      "level": 2,
+      "category": "positions_directions",
+      "german": "das Hohlkreuz",
+      "english": "arch (lower back)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-082",
+      "level": 2,
+      "category": "vault",
+      "german": "der Handstützüberschlag / der Überschlag vorwärts",
+      "english": "handspring forward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-083",
+      "level": 2,
+      "category": "vault",
+      "german": "die erste Flugphase",
+      "english": "first flight phase / pre-flight",
+      "abbr_de": "1. FP",
+      "abbr_en": null
+    },
+    {
+      "id": "wag-084",
+      "level": 2,
+      "category": "vault",
+      "german": "die Stützphase",
+      "english": "support phase",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-085",
+      "level": 2,
+      "category": "vault",
+      "german": "die zweite Flugphase",
+      "english": "second flight phase",
+      "abbr_de": "2. FP",
+      "abbr_en": null
+    },
+    {
+      "id": "wag-086",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "der Griff",
+      "english": "grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-087",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "der Griffwechsel",
+      "english": "grip change",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-088",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "die Kippe",
+      "english": "kip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-089",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "die Schwebekippe",
+      "english": "glide kip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-090",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "die Langhangkippe",
+      "english": "long hang kip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-091",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "der Rückschwung",
+      "english": "cast / swing backward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-092",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "der Vorschwung",
+      "english": "swing forward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-093",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "der Rückschwung in den Handstand",
+      "english": "cast to handstand",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-094",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "der Umschwung / der Felgumschwung",
+      "english": "circle / hip circle (hips touching bar)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-095",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "der Unterschwung",
+      "english": "underswing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-096",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "das Aufhocken",
+      "english": "squat on",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-097",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "das Aufbücken",
+      "english": "stoop on",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-098",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "das Aufgrätschen",
+      "english": "straddle on",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-099",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "das Durchhocken",
+      "english": "squat through",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-100",
+      "level": 2,
+      "category": "uneven_bars",
+      "german": "das Durchbücken",
+      "english": "stoop through",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-101",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "das gymnastische Element",
+      "english": "dance element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-102",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "der Strecksprung",
+      "english": "stretched jump",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-103",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "der Hocksprung",
+      "english": "tuck jump",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-104",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "der Bücksprung",
+      "english": "pike jump",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-105",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "der Spagatsprung",
+      "english": "split leap / split jump",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-106",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "der Hockspreizsprung",
+      "english": "wolf jump / wolf hop",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-107",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "der Pferdchensprung / der Scherhocksprung",
+      "english": "cat leap",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-108",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "der Schersprung",
+      "english": "scissors leap",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-109",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "der Grätschwinkelsprung / der Grätschristsprung",
+      "english": "straddle pike jump / straddle jump",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-110",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "der Rehsprung",
+      "english": "stag leap / stag jump",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-111",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "die Sissone",
+      "english": "sissone",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-112",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "die Drehung auf einem Bein",
+      "english": "turn on one leg / pirouette",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-113",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "die Standwaage",
+      "english": "scale (balance stand)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-114",
+      "level": 2,
+      "category": "beam_floor_dance",
+      "german": "die Körperwelle",
+      "english": "body wave",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-115",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "das akrobatische Element",
+      "english": "acrobatic (acro) element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-116",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "die Sprungrolle",
+      "english": "dive roll",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-117",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "die Hechtrolle",
+      "english": "hecht roll",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-118",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "der Überschlag ohne Flugphase (vw./rw.)",
+      "english": "walkover (fwd/bwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-119",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "der Überschlag seitwärts ohne Flugphase",
+      "english": "cartwheel",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-120",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "der Überschlag vorwärts mit Flugphase",
+      "english": "handspring forward / flyspring",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-121",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "das Rondat",
+      "english": "round-off",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-122",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "der Flick-Flack",
+      "english": "flic-flac (back handspring)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-123",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "der Salto",
+      "english": "salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-124",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "der Hocksalto",
+      "english": "tucked salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-125",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "der Bücksalto",
+      "english": "piked salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-126",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "der Strecksalto",
+      "english": "stretched salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-127",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "die Kehre",
+      "english": "rear vault (kehr)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-128",
+      "level": 2,
+      "category": "beam_floor_acro",
+      "german": "die Flanke",
+      "english": "flank",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-129",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "die Ausführung",
+      "english": "execution",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-130",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "der Abzug",
+      "english": "deduction",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-131",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "der Ausführungsfehler",
+      "english": "execution fault",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-132",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "der Landungsfehler",
+      "english": "landing fault",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-133",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "der Gleichgewichtsverlust",
+      "english": "lack of balance",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-134",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "die tiefe Hocke",
+      "english": "deep squat",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-135",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "zusätzlicher Schritt / kleiner Hüpfer",
+      "english": "extra step / slight hop",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-136",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "zusätzliche Armschwünge",
+      "english": "extra arm swings",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-137",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "das Abstützen auf der Matte",
+      "english": "support on mat (with 1 or 2 hands)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-138",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "das Streifen der Matte / des Geräts",
+      "english": "brushing/touching mat/apparatus",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-139",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "ungenügende Höhe",
+      "english": "insufficient height",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-140",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "ungenügender Spreizwinkel",
+      "english": "insufficient split",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-141",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "das Abweichen von der geraden Richtung",
+      "english": "deviation from straight direction",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-142",
+      "level": 2,
+      "category": "execution_artistry_faults",
+      "german": "das Zögern",
+      "english": "hesitation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-143",
+      "level": 2,
+      "category": "competition_scoring_rules",
+      "german": "der Wettkampf",
+      "english": "competition",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-144",
+      "level": 2,
+      "category": "competition_scoring_rules",
+      "german": "das Einturnen",
+      "english": "warm-up",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-145",
+      "level": 2,
+      "category": "competition_scoring_rules",
+      "german": "die Kurzeinturnzeit",
+      "english": "touch warm-up",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-146",
+      "level": 2,
+      "category": "competition_scoring_rules",
+      "german": "das Vorstellen (beim Kampfgericht)",
+      "english": "salute / acknowledge (the jury)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-147",
+      "level": 2,
+      "category": "competition_scoring_rules",
+      "german": "die Startnummer",
+      "english": "bib number / start number",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-148",
+      "level": 3,
+      "category": "general_equipment",
+      "german": "die Sicherheitsmatte / die Sicherheitsumrandung",
+      "english": "safety collar",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-149",
+      "level": 3,
+      "category": "general_equipment",
+      "german": "die Landezone",
+      "english": "landing corridor / landing zone",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-150",
+      "level": 3,
+      "category": "general_equipment",
+      "german": "das Podium",
+      "english": "podium",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-151",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "die Breitenachse",
+      "english": "breadth axis",
+      "abbr_de": "BAD",
+      "abbr_en": "BA"
+    },
+    {
+      "id": "wag-152",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "die Längsachse",
+      "english": "longitudinal axis",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-153",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "die Längsachsendrehung",
+      "english": "longitudinal axis turn / twist",
+      "abbr_de": "LAD",
+      "abbr_en": "LA turn"
+    },
+    {
+      "id": "wag-154",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "die Tiefenachse",
+      "english": "median axis",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-155",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "der freie Stütz (ohne Stütz der Hüfte)",
+      "english": "clear support (without hip support)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-156",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "der (freie) Spitzwinkelstütz",
+      "english": "clear pike support",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-157",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "leicht gebundene Position",
+      "english": "slight hollow position",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-158",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "das Aufstrecken",
+      "english": "extension (opening out)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-159",
+      "level": 3,
+      "category": "positions_directions",
+      "german": "das Einbücken",
+      "english": "piking (too early)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-160",
+      "level": 3,
+      "category": "vault",
+      "german": "der Yamashita",
+      "english": "Yamashita",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-161",
+      "level": 3,
+      "category": "vault",
+      "german": "der Rondatsprung / der Yurchenko",
+      "english": "round-off entry vault / Yurchenko",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-162",
+      "level": 3,
+      "category": "vault",
+      "german": "der Tsukahara",
+      "english": "Tsukahara",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-163",
+      "level": 3,
+      "category": "vault",
+      "german": "der Cuervo",
+      "english": "Cuervo",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-164",
+      "level": 3,
+      "category": "vault",
+      "german": "versetztes Aufsetzen der Hände",
+      "english": "staggered hand placement",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-165",
+      "level": 3,
+      "category": "vault",
+      "german": "die Unterrotation",
+      "english": "under-rotation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-166",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Ristgriff",
+      "english": "regular grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-167",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Kammgriff",
+      "english": "reverse grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-168",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Ellgriff",
+      "english": "L grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-169",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Mix-Ellgriff",
+      "english": "mixed L grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-170",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Zwiegriff",
+      "english": "mixed grip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-171",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der gesprungene Griffwechsel / das Umspringen",
+      "english": "hop-grip change",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-172",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Langhang",
+      "english": "long hang",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-173",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Außenseitstütz vorlings",
+      "english": "outer front support",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-174",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "die freie Felge",
+      "english": "clear hip circle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-175",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der freie Unterschwung",
+      "english": "clear underswing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-176",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "die Riesenfelge (vw./rw.)",
+      "english": "giant circle (fwd/bwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-177",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Stalderumschwung / der Stalder",
+      "english": "Stalder circle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-178",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Bückumschwung",
+      "english": "pike circle / clear pike circle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-179",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Sohlwellumschwung",
+      "english": "pike sole circle",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-180",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "die Rückenkippe",
+      "english": "reverse kip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-181",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Kippaufschwung",
+      "english": "kip-up / inverted pike swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-182",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "die Schwungstemme",
+      "english": "uprise",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-183",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "das Abschwingen",
+      "english": "swing down",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-184",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "das Übergrätschen",
+      "english": "straddle over",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-185",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "das Ausgrätschen",
+      "english": "straddle cut backward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-186",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "das Abhechten / das Hechtelement",
+      "english": "hecht / hecht element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-187",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "das Flugelement",
+      "english": "flight element / release move",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-188",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Leerschwung",
+      "english": "empty swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-189",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Zwischenschwung",
+      "english": "intermediate swing",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-190",
+      "level": 3,
+      "category": "uneven_bars",
+      "german": "der Beinschlag (Abgang)",
+      "english": "leg tap (dismount)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-191",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "der Spagatsprung mit Beinwechsel / der Durchschlagsprung",
+      "english": "switch leap (split leap with leg change)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-192",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "der Kadettsprung",
+      "english": "tour jeté (scissors leap fwd with 1/2 turn)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-193",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "der Schrittgrätschristsprung",
+      "english": "leap with 1/4 turn to straddle pike or side split",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-194",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "der Ringsprung",
+      "english": "ring leap / ring jump",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-195",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "der Schafsprung",
+      "english": "sheep jump",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-196",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "die Drehung im Passé",
+      "english": "passé pirouette",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-197",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "die Drehung im Hockstand auf einem Bein",
+      "english": "turn in tuck stand on one leg (wolf turn)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-198",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "die Taucherdrehung",
+      "english": "illusion turn",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-199",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "die Stützwaage",
+      "english": "planche support",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-200",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "die freie Stützwaage",
+      "english": "clear (front support) planche",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-201",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "die tänzerische Passage",
+      "english": "dance passage",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-202",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "das Relevé",
+      "english": "relevé",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-203",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "die Fußarbeit",
+      "english": "footwork",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-204",
+      "level": 3,
+      "category": "beam_floor_dance",
+      "german": "die Fortbewegungsschritte (Chassé, Chainé)",
+      "english": "traveling steps (chassé, chainé turns)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-205",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der freie Überschlag vorwärts",
+      "english": "free (aerial) walkover forward",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-206",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der freie Überschlag seitwärts",
+      "english": "free (aerial) cartwheel",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-207",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "das freie Rondat",
+      "english": "free (aerial) round-off",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-208",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der Auerbach Flick-Flack",
+      "english": "gainer flic-flac",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-209",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der Auerbachsalto",
+      "english": "gainer salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-210",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der Temposalto",
+      "english": "whip salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-211",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der Twist",
+      "english": "Arabian salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-212",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der Twistüberschlag",
+      "english": "Arabian walkover / Arabian handspring",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-213",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der Doppelsalto",
+      "english": "double salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-214",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der Doppeltwist",
+      "english": "double Arabian",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-215",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "die Schraube",
+      "english": "twist (in saltos)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-216",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der Schmetterling (vw./rw.)",
+      "english": "butterfly (fwd/bwd)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-217",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "das Halteelement / die Halte",
+      "english": "hold element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-218",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "die akrobatische Bahn",
+      "english": "acro line",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-219",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "die akrobatische Serie",
+      "english": "acro series",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-220",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "die direkte Verbindung",
+      "english": "direct connection",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-221",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "die indirekte Verbindung",
+      "english": "indirect connection",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-222",
+      "level": 3,
+      "category": "beam_floor_acro",
+      "german": "der Rebound-Effekt",
+      "english": "rebounding effect",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-223",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "der künstlerische Wert / die künstlerische Darstellung",
+      "english": "artistry / artistic performance",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-224",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "der Ausdruck",
+      "english": "expressiveness / expression",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-225",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Choreographie",
+      "english": "choreography",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-226",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Komposition",
+      "english": "composition",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-227",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Musikalität",
+      "english": "musicality",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-228",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "Rhythmus und Tempo",
+      "english": "rhythm and tempo",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-229",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "der Bewegungsfluss",
+      "english": "fluency (flow)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-230",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Bewegungsweite / die äußere Amplitude",
+      "english": "amplitude of movements / external amplitude",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-231",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Präzision",
+      "english": "precision",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-232",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "die Dynamik",
+      "english": "dynamic(s)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-233",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "balkennahe Bewegung",
+      "english": "movement close to beam",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-234",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "bodennahe Bewegung",
+      "english": "movement touching floor",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-235",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "übertriebene Vorbereitung",
+      "english": "excessive preparation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-236",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "das Festklammern am Balken",
+      "english": "grasp of beam (to avoid a fall)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-237",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "Beine gekreuzt bei Schrauben",
+      "english": "legs crossed during elements with twist",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-238",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "das Korrigieren des Griffes",
+      "english": "adjusted grip position",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-239",
+      "level": 3,
+      "category": "execution_artistry_faults",
+      "german": "das Aufschlagen auf das Gerät / die Matte",
+      "english": "hit on apparatus / mat",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-240",
+      "level": 3,
+      "category": "competition_scoring_rules",
+      "german": "der Mehrkampf",
+      "english": "All-Around",
+      "abbr_de": "AA",
+      "abbr_en": "AA"
+    },
+    {
+      "id": "wag-241",
+      "level": 3,
+      "category": "competition_scoring_rules",
+      "german": "der Qualifikationswettkampf",
+      "english": "Qualification Competition",
+      "abbr_de": "QC",
+      "abbr_en": "QC"
+    },
+    {
+      "id": "wag-242",
+      "level": 3,
+      "category": "competition_scoring_rules",
+      "german": "das Mannschaftsfinale",
+      "english": "Team Final",
+      "abbr_de": "TF",
+      "abbr_en": "TF"
+    },
+    {
+      "id": "wag-243",
+      "level": 3,
+      "category": "competition_scoring_rules",
+      "german": "das Gerätefinale",
+      "english": "Apparatus Final",
+      "abbr_de": "AF",
+      "abbr_en": "AF"
+    },
+    {
+      "id": "wag-244",
+      "level": 3,
+      "category": "competition_scoring_rules",
+      "german": "der Durchgang",
+      "english": "rotation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-245",
+      "level": 3,
+      "category": "competition_scoring_rules",
+      "german": "die Startreihenfolge",
+      "english": "competition order",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-246",
+      "level": 3,
+      "category": "competition_scoring_rules",
+      "german": "das Podiumstraining",
+      "english": "podium training",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-247",
+      "level": 3,
+      "category": "competition_scoring_rules",
+      "german": "die Siegerehrung",
+      "english": "award ceremony",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-248",
+      "level": 3,
+      "category": "competition_scoring_rules",
+      "german": "der Wettkampftrainingsanzug",
+      "english": "competition tracksuit",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-249",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "das Konterelement / der Konterflug / die Kontertechnik",
+      "english": "counter flight / counter movement / counter straddle technique",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-250",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "die Ellgriffriesenfelge",
+      "english": "giant circle in L grip (L-grip giant)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-251",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "das Schleudern",
+      "english": "dislocate (Schleudern)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-252",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "das Adler-Element",
+      "english": "Adler element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-253",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "der Jäger-Salto",
+      "english": "Jaeger salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-254",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "der Deltchev-Salto",
+      "english": "Deltchev salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-255",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "der Comaneci-Salto",
+      "english": "Comaneci salto",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-256",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "der Tkatchev",
+      "english": "Tkatchev",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-257",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "die Schaposchnikova",
+      "english": "Shaposhnikova",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-258",
+      "level": 4,
+      "category": "uneven_bars",
+      "german": "das uncharakteristische Element",
+      "english": "uncharacteristic element",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-259",
+      "level": 4,
+      "category": "beam_floor_dance",
+      "german": "die Kipplage (Drehung in der Kipplage)",
+      "english": "kip position (spin on back in kip position)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-260",
+      "level": 4,
+      "category": "beam_floor_acro",
+      "german": "die Scheren (Balken)",
+      "english": "flairs (Beam)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-261",
+      "level": 4,
+      "category": "vault",
+      "german": "die Sprunggruppe",
+      "english": "vault group",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-262",
+      "level": 4,
+      "category": "vault",
+      "german": "der Anlaufversuch (ohne Ausführung)",
+      "english": "run approach (empty run)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-263",
+      "level": 4,
+      "category": "vault",
+      "german": "der ungültige Sprung („0“)",
+      "english": "invalid vault (\"0\")",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-264",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Wertungsvorschriften",
+      "english": "Code of Points",
+      "abbr_de": "WV / COP",
+      "abbr_en": "CoP"
+    },
+    {
+      "id": "wag-265",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Technischen Regularien",
+      "english": "Technical Regulations",
+      "abbr_de": "TR",
+      "abbr_en": "TR"
+    },
+    {
+      "id": "wag-266",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Elementekatalog",
+      "english": "Table of Elements",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-267",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Strukturgruppe",
+      "english": "structure group",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-268",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Wertteil",
+      "english": "value part",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-269",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Ursprungsbewegung",
+      "english": "root skill",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-270",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Endnote",
+      "english": "Final Score",
+      "abbr_de": null,
+      "abbr_en": "FS"
+    },
+    {
+      "id": "wag-271",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die D-Note (Schwierigkeitsnote)",
+      "english": "D-Score (Difficulty Score)",
+      "abbr_de": "D-Note",
+      "abbr_en": "D-Score"
+    },
+    {
+      "id": "wag-272",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die E-Note (Ausführungsnote)",
+      "english": "E-Score (Execution Score)",
+      "abbr_de": "E-Note",
+      "abbr_en": "E-Score"
+    },
+    {
+      "id": "wag-273",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Schwierigkeitswert",
+      "english": "Difficulty Value",
+      "abbr_de": "SW",
+      "abbr_en": "DV"
+    },
+    {
+      "id": "wag-274",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Kompositionsanforderung",
+      "english": "Composition Requirement",
+      "abbr_de": "KA",
+      "abbr_en": "CR"
+    },
+    {
+      "id": "wag-275",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Verbindungswert",
+      "english": "Connection Value",
+      "abbr_de": "VW",
+      "abbr_en": "CV"
+    },
+    {
+      "id": "wag-276",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Serienbonus",
+      "english": "Series Bonus",
+      "abbr_de": "SB",
+      "abbr_en": "SB"
+    },
+    {
+      "id": "wag-277",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Abgangsbonus",
+      "english": "Dismount Bonus",
+      "abbr_de": null,
+      "abbr_en": "DMT Bonus"
+    },
+    {
+      "id": "wag-278",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das D-Kampfgericht",
+      "english": "D-Jury",
+      "abbr_de": "D-KG",
+      "abbr_en": "D-Jury"
+    },
+    {
+      "id": "wag-279",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das E-Kampfgericht",
+      "english": "E-Jury",
+      "abbr_de": "E-KG",
+      "abbr_en": "E-Jury"
+    },
+    {
+      "id": "wag-280",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Hauptkampfgericht",
+      "english": "Superior Jury",
+      "abbr_de": "HKG",
+      "abbr_en": "SJ"
+    },
+    {
+      "id": "wag-281",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Technische Komitee Frauen",
+      "english": "Women's Technical Committee",
+      "abbr_de": "TKF",
+      "abbr_en": "WTC"
+    },
+    {
+      "id": "wag-282",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der/die Gerätesupervisor",
+      "english": "Apparatus Supervisor",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-283",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der/die Linienrichter*in",
+      "english": "Line Judge",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-284",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der/die Zeitnehmer*in",
+      "english": "Time Judge",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-285",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Brevet",
+      "english": "International Judge's Brevet",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-286",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Kontrollnote",
+      "english": "control score",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-287",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Symbolschrift",
+      "english": "symbol notation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-288",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Übungsmitschrift",
+      "english": "exercise recording sheet",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-289",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Wertungszettel",
+      "english": "score slip",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-290",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Anerkennung",
+      "english": "recognition",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-291",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Abwertung",
+      "english": "devaluation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-292",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Wiederholung",
+      "english": "repetition",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-293",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "kleiner / mittlerer / großer / sehr großer Fehler",
+      "english": "small / medium / large / very large fault",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-294",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der neutrale Abzug / die Strafe",
+      "english": "neutral deduction / penalty",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-295",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die zu kurze Übung",
+      "english": "short exercise",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-296",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Karenzzeit",
+      "english": "intermediate fall time period",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-297",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Zeitüberschreitung",
+      "english": "overtime",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-298",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Linienabzug",
+      "english": "line deduction",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-299",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Verlassen der Bodenfläche",
+      "english": "stepping outside border markings",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-300",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Einspruch",
+      "english": "inquiry",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-301",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "der Verhaltensverstoß",
+      "english": "behavioural violation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-302",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "unsportliches Verhalten",
+      "english": "unsportsmanlike conduct",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-303",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Geräteregelwidrigkeit",
+      "english": "apparatus irregularity / violation",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-304",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "das Kartensystem (gelbe / rote Karte)",
+      "english": "card system (yellow / red card)",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-305",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die Wettkampfkleidung",
+      "english": "competition attire",
+      "abbr_de": null,
+      "abbr_en": null
+    },
+    {
+      "id": "wag-306",
+      "level": 4,
+      "category": "competition_scoring_rules",
+      "german": "die nationale Identifizierung",
+      "english": "national identification",
+      "abbr_de": null,
+      "abbr_en": null
+    }
+  ]
+}

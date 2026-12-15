@@ -1,0 +1,740 @@
+import { matchesStudyScope } from './commonTerms';
+import type {
+  Card,
+  CardProgress,
+  CardState,
+  DailyStatsMap,
+  DayRecord,
+  KruccoSettings,
+  Rating,
+} from './types';
+
+export const MINUTE_MS = 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const DEFAULT_SETTINGS: KruccoSettings = {
+  colorMode: 'light',
+  accent: 'rose',
+  fontSize: 'standard',
+
+  learningStepsMinutes: [1, 10],
+  relearningStepsMinutes: [10],
+  graduatingIntervalDays: 1,
+  easyIntervalDays: 4,
+  startingEase: 2.5,
+  hardIntervalMultiplier: 1.2,
+  easyBonus: 1.3,
+  intervalModifier: 1.0,
+  lapseNewInterval: 0,
+  maxIntervalDays: 365,
+
+  dailyGoal: 20,
+  dailyNewLimit: 15,
+  dailyReviewLimit: 200,
+  testCardLimit: 20,
+  activeDisciplines: ['MAG', 'WAG', 'Both'],
+  onlyCommonMagWag: false,
+  activeLevels: [1, 2, 3, 4],
+  activeCategories: [],
+  newCardOrder: 'level',
+  direction: 'en-de',
+
+  showCategoryKicker: true,
+  showAbbreviations: true,
+  showExamples: true,
+  showButtonIntervals: true,
+  showRemainingCount: true,
+  autoPlayAudio: false,
+  speechRate: 0.9,
+};
+
+export interface SrsPreset {
+  id: 'default' | 'intensive' | 'relaxed';
+  name: string;
+  description: string;
+  patch: Partial<KruccoSettings>;
+}
+
+export const SRS_PRESETS: SrsPreset[] = [
+  {
+    id: 'default',
+    name: 'Anki Default',
+    description: '1m, 10m steps · 1d grad · 250% ease',
+    patch: {
+      learningStepsMinutes: [1, 10],
+      relearningStepsMinutes: [10],
+      graduatingIntervalDays: 1,
+      easyIntervalDays: 4,
+      startingEase: 2.5,
+      hardIntervalMultiplier: 1.2,
+      easyBonus: 1.3,
+      intervalModifier: 1.0,
+      lapseNewInterval: 0,
+      maxIntervalDays: 365,
+    },
+  },
+  {
+    id: 'intensive',
+    name: 'Intensive',
+    description: '1m, 5m, 15m steps · tighter spacing (85%)',
+    patch: {
+      learningStepsMinutes: [1, 5, 15],
+      relearningStepsMinutes: [5, 15],
+      graduatingIntervalDays: 1,
+      easyIntervalDays: 3,
+      startingEase: 2.3,
+      hardIntervalMultiplier: 1.15,
+      easyBonus: 1.25,
+      intervalModifier: 0.85,
+      lapseNewInterval: 0,
+      maxIntervalDays: 180,
+    },
+  },
+  {
+    id: 'relaxed',
+    name: 'Relaxed',
+    description: '5m, 20m steps · 2d grad · wider spacing (115%)',
+    patch: {
+      learningStepsMinutes: [5, 20],
+      relearningStepsMinutes: [15],
+      graduatingIntervalDays: 2,
+      easyIntervalDays: 5,
+      startingEase: 2.6,
+      hardIntervalMultiplier: 1.25,
+      easyBonus: 1.35,
+      intervalModifier: 1.15,
+      lapseNewInterval: 0.2,
+      maxIntervalDays: 365,
+    },
+  },
+];
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function clampDays(days: number, maxDays: number): number {
+  return Math.max(1, Math.min(Math.max(1, Math.round(maxDays)), Math.round(days)));
+}
+
+/**
+ * Parses a comma or space separated Anki step string such as "1m, 10m, 1d"
+ * into an array of positive minutes.
+ */
+export function parseStepsString(input: string): { steps: number[]; error: string | null } {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return { steps: [], error: 'Enter at least one step (e.g. 1m, 10m).' };
+  }
+
+  const tokens = trimmed.split(/[\s,]+/).filter(Boolean);
+  const steps: number[] = [];
+
+  for (const token of tokens) {
+    const match = /^(\d+(?:\.\d+)?)([mhd]?)$/i.exec(token);
+    if (!match) {
+      return {
+        steps: [],
+        error: `Invalid step "${token}". Use formats like 1m, 10m, 2h, or 1d.`,
+      };
+    }
+    const value = Number(match[1]);
+    const unit = (match[2] || 'm').toLowerCase();
+    if (!Number.isFinite(value) || value <= 0) {
+      return { steps: [], error: `Step "${token}" must be greater than zero.` };
+    }
+    let minutes = value;
+    if (unit === 'h') minutes = value * 60;
+    else if (unit === 'd') minutes = value * 1440;
+
+    if (minutes > 30 * 1440) {
+      return { steps: [], error: `Step "${token}" exceeds the 30-day step limit.` };
+    }
+    steps.push(Math.max(1, Math.round(minutes)));
+  }
+
+  if (steps.length > 8) {
+    return { steps: [], error: 'Use at most 8 learning steps.' };
+  }
+
+  return { steps, error: null };
+}
+
+export function formatStepsString(stepsMinutes: number[]): string {
+  return stepsMinutes
+    .map((m) => {
+      if (m >= 1440 && m % 1440 === 0) return `${m / 1440}d`;
+      if (m >= 60 && m % 60 === 0) return `${m / 60}h`;
+      return `${m}m`;
+    })
+    .join(', ');
+}
+
+export function formatIntervalMinutes(minutes: number): string {
+  if (minutes < 1) return '<1m';
+  if (minutes < 60) return `${Math.round(minutes)}m`;
+  const hours = minutes / 60;
+  if (hours < 24) {
+    const rounded = Math.round(hours * 10) / 10;
+    return `${rounded}h`;
+  }
+  const days = minutes / 1440;
+  if (days < 30) {
+    return `${Math.max(1, Math.round(days))}d`;
+  }
+  if (days < 365) {
+    const months = Math.round((days / 30) * 10) / 10;
+    return `${months}mo`;
+  }
+  const years = Math.round((days / 365) * 10) / 10;
+  return `${years}y`;
+}
+
+export function createInitialProgress(cardId: string, settings: KruccoSettings): CardProgress {
+  return {
+    cardId,
+    state: 'new',
+    stepIndex: 0,
+    reps: 0,
+    easeFactor: Math.max(1.3, settings.startingEase),
+    intervalDays: 0,
+    dueAt: 0,
+    lapses: 0,
+    lastReviewedAt: null,
+  };
+}
+
+export interface ScheduleResult {
+  next: CardProgress;
+  intervalMinutes: number;
+  label: string;
+}
+
+/**
+ * Authentic progressive Anki SM-2 scheduler supporting custom learning steps,
+ * relearning steps, graduating/easy intervals, ease adjustments, and max interval caps.
+ */
+export function scheduleCard(
+  current: CardProgress,
+  rating: Rating,
+  settings: KruccoSettings,
+  nowMs: number
+): ScheduleResult {
+  const learnSteps =
+    settings.learningStepsMinutes.length > 0 ? settings.learningStepsMinutes : [1, 10];
+  const relearnSteps =
+    settings.relearningStepsMinutes.length > 0 ? settings.relearningStepsMinutes : [10];
+  const maxDays = Math.max(1, settings.maxIntervalDays);
+  const mod = Math.max(0.25, settings.intervalModifier);
+  const ease = Math.max(1.3, current.easeFactor || settings.startingEase);
+
+  const gradDays = clampDays(settings.graduatingIntervalDays * mod, maxDays);
+  const easyDays = clampDays(
+    Math.max(gradDays + 1, settings.easyIntervalDays * mod),
+    maxDays
+  );
+
+  // 1. NEW or LEARNING phase
+  if (current.state === 'new' || current.state === 'learning') {
+    const stepIdx = current.state === 'new' ? 0 : Math.min(current.stepIndex, learnSteps.length - 1);
+
+    if (rating === 'again') {
+      const mins = learnSteps[0];
+      return {
+        next: {
+          ...current,
+          state: 'learning',
+          stepIndex: 0,
+          easeFactor: ease,
+          dueAt: nowMs + mins * MINUTE_MS,
+          lastReviewedAt: nowMs,
+        },
+        intervalMinutes: mins,
+        label: formatIntervalMinutes(mins),
+      };
+    }
+
+    if (rating === 'hard') {
+      let mins: number;
+      if (stepIdx === 0 && learnSteps.length >= 2) {
+        mins = Math.max(1, Math.round((learnSteps[0] + learnSteps[1]) / 2));
+      } else if (learnSteps.length === 1) {
+        mins = Math.max(1, Math.round(learnSteps[0] * 1.5));
+      } else {
+        mins = learnSteps[stepIdx];
+      }
+      return {
+        next: {
+          ...current,
+          state: 'learning',
+          stepIndex: stepIdx,
+          easeFactor: ease,
+          dueAt: nowMs + mins * MINUTE_MS,
+          lastReviewedAt: nowMs,
+        },
+        intervalMinutes: mins,
+        label: formatIntervalMinutes(mins),
+      };
+    }
+
+    if (rating === 'easy') {
+      const mins = easyDays * 1440;
+      return {
+        next: {
+          ...current,
+          state: 'review',
+          stepIndex: 0,
+          reps: current.reps + 1,
+          easeFactor: ease,
+          intervalDays: easyDays,
+          dueAt: nowMs + easyDays * DAY_MS,
+          lastReviewedAt: nowMs,
+        },
+        intervalMinutes: mins,
+        label: formatIntervalMinutes(mins),
+      };
+    }
+
+    // rating === 'good'
+    const nextStep = stepIdx + 1;
+    if (nextStep < learnSteps.length) {
+      const mins = learnSteps[nextStep];
+      return {
+        next: {
+          ...current,
+          state: 'learning',
+          stepIndex: nextStep,
+          easeFactor: ease,
+          dueAt: nowMs + mins * MINUTE_MS,
+          lastReviewedAt: nowMs,
+        },
+        intervalMinutes: mins,
+        label: formatIntervalMinutes(mins),
+      };
+    }
+
+    // Graduate to review!
+    const mins = gradDays * 1440;
+    return {
+      next: {
+        ...current,
+        state: 'review',
+        stepIndex: 0,
+        reps: current.reps + 1,
+        easeFactor: ease,
+        intervalDays: gradDays,
+        dueAt: nowMs + gradDays * DAY_MS,
+        lastReviewedAt: nowMs,
+      },
+      intervalMinutes: mins,
+      label: formatIntervalMinutes(mins),
+    };
+  }
+
+  // 2. RELEARNING phase (after a lapse on a review card)
+  if (current.state === 'relearning') {
+    const stepIdx = Math.min(current.stepIndex, relearnSteps.length - 1);
+    const pendingInterval = clampDays(Math.max(1, current.intervalDays), maxDays);
+
+    if (rating === 'again') {
+      const mins = relearnSteps[0];
+      return {
+        next: {
+          ...current,
+          state: 'relearning',
+          stepIndex: 0,
+          dueAt: nowMs + mins * MINUTE_MS,
+          lastReviewedAt: nowMs,
+        },
+        intervalMinutes: mins,
+        label: formatIntervalMinutes(mins),
+      };
+    }
+
+    if (rating === 'hard') {
+      const mins =
+        stepIdx === 0 && relearnSteps.length >= 2
+          ? Math.max(1, Math.round((relearnSteps[0] + relearnSteps[1]) / 2))
+          : Math.max(1, Math.round(relearnSteps[stepIdx] * 1.5));
+      return {
+        next: {
+          ...current,
+          state: 'relearning',
+          stepIndex: stepIdx,
+          dueAt: nowMs + mins * MINUTE_MS,
+          lastReviewedAt: nowMs,
+        },
+        intervalMinutes: mins,
+        label: formatIntervalMinutes(mins),
+      };
+    }
+
+    if (rating === 'easy') {
+      const nextDays = clampDays(
+        Math.max(pendingInterval + 1, Math.round(gradDays * settings.easyBonus)),
+        maxDays
+      );
+      const mins = nextDays * 1440;
+      return {
+        next: {
+          ...current,
+          state: 'review',
+          stepIndex: 0,
+          reps: current.reps + 1,
+          intervalDays: nextDays,
+          dueAt: nowMs + nextDays * DAY_MS,
+          lastReviewedAt: nowMs,
+        },
+        intervalMinutes: mins,
+        label: formatIntervalMinutes(mins),
+      };
+    }
+
+    // rating === 'good'
+    const nextStep = stepIdx + 1;
+    if (nextStep < relearnSteps.length) {
+      const mins = relearnSteps[nextStep];
+      return {
+        next: {
+          ...current,
+          state: 'relearning',
+          stepIndex: nextStep,
+          dueAt: nowMs + mins * MINUTE_MS,
+          lastReviewedAt: nowMs,
+        },
+        intervalMinutes: mins,
+        label: formatIntervalMinutes(mins),
+      };
+    }
+
+    const mins = pendingInterval * 1440;
+    return {
+      next: {
+        ...current,
+        state: 'review',
+        stepIndex: 0,
+        reps: current.reps + 1,
+        intervalDays: pendingInterval,
+        dueAt: nowMs + pendingInterval * DAY_MS,
+        lastReviewedAt: nowMs,
+      },
+      intervalMinutes: mins,
+      label: formatIntervalMinutes(mins),
+    };
+  }
+
+  // 3. REVIEW phase — consecutive recalls dynamically grow the interval!
+  const prevInterval = Math.max(1, current.intervalDays || gradDays);
+
+  if (rating === 'again') {
+    const nextEase = Math.max(1.3, round2(ease - 0.2));
+    const lapsedInterval = clampDays(
+      Math.max(1, Math.round(prevInterval * Math.max(0, settings.lapseNewInterval))),
+      maxDays
+    );
+    const firstStepMins = relearnSteps[0];
+    return {
+      next: {
+        ...current,
+        state: 'relearning',
+        stepIndex: 0,
+        easeFactor: nextEase,
+        intervalDays: lapsedInterval,
+        lapses: current.lapses + 1,
+        dueAt: nowMs + firstStepMins * MINUTE_MS,
+        lastReviewedAt: nowMs,
+      },
+      intervalMinutes: firstStepMins,
+      label: formatIntervalMinutes(firstStepMins),
+    };
+  }
+
+  const hardRaw = Math.round(prevInterval * settings.hardIntervalMultiplier * mod);
+  const hardDays = clampDays(Math.max(prevInterval + 1, hardRaw), maxDays);
+
+  const goodRaw = Math.round(prevInterval * ease * mod);
+  const goodDays = clampDays(Math.max(hardDays + 1, goodRaw), maxDays);
+
+  const easyRaw = Math.round(prevInterval * ease * settings.easyBonus * mod);
+  const easyReviewDays = clampDays(Math.max(goodDays + 1, easyRaw), maxDays);
+
+  if (rating === 'hard') {
+    const nextEase = Math.max(1.3, round2(ease - 0.15));
+    return {
+      next: {
+        ...current,
+        state: 'review',
+        reps: current.reps + 1,
+        easeFactor: nextEase,
+        intervalDays: hardDays,
+        dueAt: nowMs + hardDays * DAY_MS,
+        lastReviewedAt: nowMs,
+      },
+      intervalMinutes: hardDays * 1440,
+      label: formatIntervalMinutes(hardDays * 1440),
+    };
+  }
+
+  if (rating === 'good') {
+    return {
+      next: {
+        ...current,
+        state: 'review',
+        reps: current.reps + 1,
+        easeFactor: ease,
+        intervalDays: goodDays,
+        dueAt: nowMs + goodDays * DAY_MS,
+        lastReviewedAt: nowMs,
+      },
+      intervalMinutes: goodDays * 1440,
+      label: formatIntervalMinutes(goodDays * 1440),
+    };
+  }
+
+  // rating === 'easy'
+  const nextEase = round2(ease + 0.15);
+  return {
+    next: {
+      ...current,
+      state: 'review',
+      reps: current.reps + 1,
+      easeFactor: nextEase,
+      intervalDays: easyReviewDays,
+      dueAt: nowMs + easyReviewDays * DAY_MS,
+      lastReviewedAt: nowMs,
+    },
+    intervalMinutes: easyReviewDays * 1440,
+    label: formatIntervalMinutes(easyReviewDays * 1440),
+  };
+}
+
+export function previewRatings(
+  current: CardProgress,
+  settings: KruccoSettings,
+  nowMs: number
+): Record<Rating, { intervalMinutes: number; label: string }> {
+  const ratings: Rating[] = ['again', 'hard', 'good', 'easy'];
+  const result = {} as Record<Rating, { intervalMinutes: number; label: string }>;
+  for (const r of ratings) {
+    const scheduled = scheduleCard(current, r, settings, nowMs);
+    result[r] = {
+      intervalMinutes: scheduled.intervalMinutes,
+      label: scheduled.label,
+    };
+  }
+  return result;
+}
+
+export interface GrowthPreviewStep {
+  title: string;
+  label: string;
+  state: CardState;
+}
+
+/**
+ * Simulates pressing "Good" consecutively from a new card through all learning
+ * steps and 4 subsequent review repetitions to show progressive interval scaling.
+ */
+export function simulateRepetitionGrowth(settings: KruccoSettings): GrowthPreviewStep[] {
+  let sim = createInitialProgress('__preview__', settings);
+  let clock = 1_700_000_000_000;
+  const steps: GrowthPreviewStep[] = [];
+  let reviewCount = 0;
+
+  for (let i = 0; i < 12 && reviewCount < 5; i++) {
+    const res = scheduleCard(sim, 'good', settings, clock);
+    sim = res.next;
+    clock = sim.dueAt;
+
+    if (sim.state === 'learning') {
+      steps.push({
+        title: `Learn ${i + 1}`,
+        label: res.label,
+        state: 'learning',
+      });
+    } else {
+      reviewCount += 1;
+      steps.push({
+        title: reviewCount === 1 ? 'Grad' : `Rep ${reviewCount}`,
+        label: res.label,
+        state: 'review',
+      });
+    }
+  }
+  return steps;
+}
+
+export function getLocalDateKey(nowMs: number = Date.now()): string {
+  const d = new Date(nowMs);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function getTodayRecord(stats: DailyStatsMap, nowMs: number = Date.now()): DayRecord {
+  const key = getLocalDateKey(nowMs);
+  return stats[key] || { reviewed: 0, newLearned: 0, passed: 0 };
+}
+
+export function computeStreak(stats: DailyStatsMap, nowMs: number = Date.now()): number {
+  let streak = 0;
+  const today = new Date(nowMs);
+  today.setHours(12, 0, 0, 0);
+
+  const todayKey = getLocalDateKey(today.getTime());
+  const todayCount = stats[todayKey]?.reviewed ?? 0;
+
+  // If user hasn't studied today yet, check starting from yesterday so active streaks don't vanish at midnight
+  const startOffset = todayCount > 0 ? 0 : 1;
+
+  for (let i = startOffset; i < 3650; i++) {
+    const d = new Date(today.getTime() - i * DAY_MS);
+    const key = getLocalDateKey(d.getTime());
+    if ((stats[key]?.reviewed ?? 0) > 0) {
+      streak += 1;
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+export interface DailyBarPoint {
+  dateKey: string;
+  dayLabel: string;
+  reviewed: number;
+  passed: number;
+  isToday: boolean;
+}
+
+export function getLast14DaysStats(
+  stats: DailyStatsMap,
+  nowMs: number = Date.now()
+): DailyBarPoint[] {
+  const points: DailyBarPoint[] = [];
+  const base = new Date(nowMs);
+  base.setHours(12, 0, 0, 0);
+  const weekdayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(base.getTime() - i * DAY_MS);
+    const dateKey = getLocalDateKey(d.getTime());
+    const rec = stats[dateKey];
+    points.push({
+      dateKey,
+      dayLabel: weekdayNames[d.getDay()],
+      reviewed: rec?.reviewed ?? 0,
+      passed: rec?.passed ?? 0,
+      isToday: i === 0,
+    });
+  }
+  return points;
+}
+
+export interface StudyQueueSummary {
+  dueLearningIds: string[];
+  dueReviewIds: string[];
+  newIds: string[];
+  orderedIds: string[];
+  totalDueCount: number;
+  totalNewAvailable: number;
+  totalActiveCards: number;
+}
+
+export function buildStudyQueue(
+  cards: Card[],
+  progressMap: Record<string, CardProgress>,
+  settings: KruccoSettings,
+  todayRecord: DayRecord,
+  nowMs: number,
+  options?: { ignoreScope?: boolean; ignoreLimits?: boolean; hiddenCardIds?: Set<string> }
+): StudyQueueSummary {
+  const hiddenSet = options?.hiddenCardIds;
+  const visibleCards = hiddenSet && hiddenSet.size > 0
+    ? cards.filter((c) => !hiddenSet.has(c.id))
+    : cards;
+
+  const activeCards = options?.ignoreScope
+    ? visibleCards
+    : visibleCards.filter((c) => matchesStudyScope(c, settings));
+
+  const dueLearning: { id: string; dueAt: number }[] = [];
+  const dueReviews: { id: string; dueAt: number }[] = [];
+  const unseenNew: Card[] = [];
+
+  for (const card of activeCards) {
+    const prog = progressMap[card.id];
+    if (!prog || prog.state === 'new') {
+      unseenNew.push(card);
+    } else if (prog.state === 'learning' || prog.state === 'relearning') {
+      if (prog.dueAt <= nowMs + 20 * MINUTE_MS) {
+        dueLearning.push({ id: card.id, dueAt: prog.dueAt });
+      }
+    } else if (prog.state === 'review') {
+      if (prog.dueAt <= nowMs) {
+        dueReviews.push({ id: card.id, dueAt: prog.dueAt });
+      }
+    }
+  }
+
+  dueLearning.sort((a, b) => a.dueAt - b.dueAt);
+  dueReviews.sort((a, b) => a.dueAt - b.dueAt);
+
+  // Order new cards according to preference
+  const sortedNew = [...unseenNew];
+  if (settings.newCardOrder === 'level') {
+    sortedNew.sort((a, b) => a.level - b.level || a.category.localeCompare(b.category) || a.id.localeCompare(b.id));
+  } else if (settings.newCardOrder === 'category') {
+    sortedNew.sort((a, b) => a.category.localeCompare(b.category) || a.level - b.level || a.id.localeCompare(b.id));
+  } else {
+    // Deterministic daily shuffle seeded by date so the queue stays stable across reloads today
+    const seedStr = getLocalDateKey(nowMs);
+    const hash = (s: string) => {
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    };
+    sortedNew.sort((a, b) => hash(seedStr + a.id) - hash(seedStr + b.id));
+  }
+
+  const remainingNewQuota = options?.ignoreLimits
+    ? sortedNew.length
+    : Math.max(0, settings.dailyNewLimit - todayRecord.newLearned);
+  const remainingReviewQuota = options?.ignoreLimits
+    ? dueReviews.length
+    : Math.max(0, settings.dailyReviewLimit - Math.max(0, todayRecord.reviewed - todayRecord.newLearned));
+
+  const dueLearningIds = dueLearning.map((x) => x.id);
+  const dueReviewIds = dueReviews.slice(0, remainingReviewQuota).map((x) => x.id);
+  const newIds = sortedNew.slice(0, remainingNewQuota).map((c) => c.id);
+
+  // Interleave learning first, then reviews, then new
+  const orderedIds = [...dueLearningIds, ...dueReviewIds, ...newIds];
+
+  return {
+    dueLearningIds,
+    dueReviewIds,
+    newIds,
+    orderedIds,
+    totalDueCount: dueLearningIds.length + dueReviewIds.length,
+    totalNewAvailable: newIds.length,
+    totalActiveCards: activeCards.length,
+  };
+}
+
+export function isCardStudied(progress: CardProgress | undefined): boolean {
+  return !!progress && (progress.state !== 'new' || progress.lastReviewedAt !== null || progress.reps > 0);
+}
+
+export function isCardMastered(progress: CardProgress | undefined): boolean {
+  return !!progress && progress.state === 'review' && progress.intervalDays >= 21;
+}
+
+export function isCardLearning(progress: CardProgress | undefined): boolean {
+  if (!progress || progress.state === 'new') return false;
+  return !isCardMastered(progress);
+}

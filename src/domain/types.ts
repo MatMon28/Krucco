@@ -1,0 +1,129 @@
+export type Discipline = 'MAG' | 'WAG' | 'Both';
+export type LevelNumber = 1 | 2 | 3 | 4;
+
+export interface LevelMeta {
+  level: LevelNumber;
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface CategoryMeta {
+  id: string;
+  nameEn: string;
+  nameDe: string;
+  disciplines: Discipline[];
+}
+
+export type CardKind = 'term' | 'sentence';
+
+export interface Card {
+  id: string;
+  discipline: Discipline;
+  level: LevelNumber;
+  category: string;
+  categoryNameEn: string;
+  categoryNameDe: string;
+  english: string;
+  german: string;
+  abbrDe: string | null;
+  abbrEn: string | null;
+  kind?: CardKind;
+  usageDe?: string | null;
+  usageEn?: string | null;
+  explanation?: string | null;
+  notes?: string;
+  isCustom?: boolean;
+}
+
+export type CardState = 'new' | 'learning' | 'review' | 'relearning';
+export type Rating = 'again' | 'hard' | 'good' | 'easy';
+
+export interface CardProgress {
+  cardId: string;
+  state: CardState;
+  stepIndex: number;
+  reps: number;
+  easeFactor: number;
+  intervalDays: number;
+  dueAt: number;
+  lapses: number;
+  lastReviewedAt: number | null;
+}
+
+export interface DayRecord {
+  reviewed: number;
+  newLearned: number;
+  passed: number;
+}
+
+export type DailyStatsMap = Record<string, DayRecord>;
+
+export type ColorMode = 'light' | 'dark' | 'system';
+export type AccentPreset = 'rose' | 'coral' | 'crimson' | 'cobalt';
+export type FontSizePreset = 'compact' | 'standard' | 'large';
+export type NewCardOrder = 'level' | 'category' | 'random';
+export type StudyDirection = 'en-de' | 'de-en';
+
+export interface KruccoSettings {
+  // Appearance
+  colorMode: ColorMode;
+  accent: AccentPreset;
+  fontSize: FontSizePreset;
+
+  // Anki SM-2 Timesteps & Scaling
+  learningStepsMinutes: number[];
+  relearningStepsMinutes: number[];
+  graduatingIntervalDays: number;
+  easyIntervalDays: number;
+  startingEase: number;
+  hardIntervalMultiplier: number;
+  easyBonus: number;
+  intervalModifier: number;
+  lapseNewInterval: number;
+  maxIntervalDays: number;
+
+  // Scope & Daily Limits
+  dailyGoal: number;
+  dailyNewLimit: number;
+  dailyReviewLimit: number;
+  testCardLimit: number;
+  activeDisciplines: Discipline[];
+  /** When true, MAG/WAG cards are restricted to terms common to both MAG and WAG */
+  onlyCommonMagWag: boolean;
+  activeLevels: LevelNumber[];
+  /** Empty array means all categories are included */
+  activeCategories: string[];
+  newCardOrder: NewCardOrder;
+  direction: StudyDirection;
+
+  // Card Display & Audio
+  showCategoryKicker: boolean;
+  showAbbreviations: boolean;
+  showExamples: boolean;
+  showButtonIntervals: boolean;
+  showRemainingCount: boolean;
+  autoPlayAudio: boolean;
+  speechRate: number;
+}
+
+export interface BackupPayload {
+  version: 1;
+  app: 'Krucco';
+  exportedAt: string;
+  settings: KruccoSettings;
+  progress: Record<string, CardProgress>;
+  dailyStats: DailyStatsMap;
+  customCards: Card[];
+  hiddenCardIds?: string[];
+}
+
+export type AppTab = 'learn' | 'categories' | 'progress' | 'settings';
+
+export type SessionMode = 'srs' | 'filtered-srs' | 'category-test';
+
+export interface ActiveSessionConfig {
+  mode: SessionMode;
+  title: string;
+  cardIds: string[];
+}
