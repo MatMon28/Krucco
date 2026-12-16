@@ -1,4 +1,4 @@
-import type { Card, CategoryMeta, Discipline, LevelMeta, LevelNumber } from './types';
+import type { Card, CardOverridesMap, CategoryMeta, Discipline, LevelMeta, LevelNumber } from './types';
 
 interface RawFigTerm {
   id?: string;
@@ -415,4 +415,31 @@ export function buildUnifiedCategories(cards: Card[]): CategoryMeta[] {
     }
   }
   return Array.from(map.values());
+}
+
+/**
+ * Applies user-saved overrides on top of bundled or custom cards without mutating originals.
+ */
+export function applyCardOverrides(cards: Card[], overrides: CardOverridesMap): Card[] {
+  const keys = Object.keys(overrides);
+  if (keys.length === 0) return cards;
+  return cards.map((card) => {
+    const ov = overrides[card.id];
+    if (!ov) return card;
+    const english = typeof ov.english === 'string' && ov.english.trim() ? ov.english.trim() : card.english;
+    const german = typeof ov.german === 'string' && ov.german.trim() ? ov.german.trim() : card.german;
+    return {
+      ...card,
+      english,
+      german,
+      discipline: ov.discipline ? normalizeDiscipline(ov.discipline, card.discipline) : card.discipline,
+      level: ov.level !== undefined ? normalizeLevel(ov.level) : card.level,
+      abbrDe: ov.abbrDe !== undefined ? (ov.abbrDe ? ov.abbrDe.trim() : null) : card.abbrDe,
+      abbrEn: ov.abbrEn !== undefined ? (ov.abbrEn ? ov.abbrEn.trim() : null) : card.abbrEn,
+      usageDe: ov.usageDe !== undefined ? (ov.usageDe ? ov.usageDe.trim() : null) : card.usageDe,
+      usageEn: ov.usageEn !== undefined ? (ov.usageEn ? ov.usageEn.trim() : null) : card.usageEn,
+      explanation:
+        ov.explanation !== undefined ? (ov.explanation ? ov.explanation.trim() : null) : card.explanation,
+    };
+  });
 }

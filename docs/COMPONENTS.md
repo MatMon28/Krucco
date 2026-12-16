@@ -9,7 +9,8 @@ All UI components live in `src/components/`. Every interactive element uses nati
 
 ## `LearnHome.tsx`
 - **Purpose**: Minimal single-focal-point home screen.
-- **Mobile**: Renders only `Krucco` wordmark, SVG daily progress ring (`todayReviewed of dailyGoal`), quiet queue summary (`due · new · streak`), full-width **Start Session** (or **Practice Extra Cards**) CTA, and 1-tap **Study Scope** button directly beneath.
+- **Mobile**: Renders `Krucco` wordmark, SVG daily progress ring (`todayReviewed of dailyGoal`), quiet queue summary (`due · new · streak`), full-width **Start Session** (or **Practice Extra Cards**) CTA, and 1-tap **Study Scope** button directly beneath.
+- **Tap-to-Start Hero**: The entire upper hero region above **Start Session** (`[data-testid="hero-start-trigger"]`, including wordmark, ring, queue summary, and surrounding top area) is a full-width accessible `<button>` that starts the session on tap.
 - **Desktop (`md:`)**: Adds a supporting `Study Overview` aside card (streak, mastered count, in-progress count, active scope count, and quick links).
 - **Key Props**: `queue`, `settings`, `onStartSession`, `onPracticeAhead`, `onOpenScope`, `onNavigate`.
 
@@ -18,45 +19,59 @@ All UI components live in `src/components/`. Every interactive element uses nati
 - **Controls**:
   - **Track** (`MAG`, `WAG`, `Body & Pain`) + **Common MAG & WAG only** toggle (prunes invalid category selections automatically).
   - **Levels** (`L1 Basics`, `L2 Core`, `L3 Advanced`, `L4 Elite` + `All levels`).
-  - **Direction** (`EN → DE`, `DE → EN`).
+  - **Direction** (`EN → DE`, `DE → EN`, `Mixed`).
   - **Categories** scrollable multi-select list with live term counts.
-  - Sticky footer CTA showing live ready count & total matching terms.
+  - Sticky footer CTA showing live ready count & total matching terms (excluding hidden and today-buried cards).
 
 ## `FlashcardSession.tsx`
 - **Purpose**: Full-viewport (`h-[100svh]`) distraction-free SRS study and test runner.
-- **Layout Invariant**: The prompt `<h2>` (`data-testid="card-prompt"`) is anchored at a fixed top offset (`mt-8 sm:mt-11`) beneath the quiet category/track/level kicker so revealing the answer never shifts the prompt position.
-- **Header Controls**: Close (`×`), session title & remaining counter, **Undo last action** (`Undo2` — undoes either a rating or hiding a card), and **Hide this card** (`EyeOff`).
-- **Revealed Content**: Hairline divider, bold answer with German audio button, optional FIG abbreviations, and optional revealed context block (`usageDe` with dedicated speaker button, `usageEn`, `explanation`).
+- **Layout Invariant**: The prompt `<h2>` (`data-testid="card-prompt"`) is anchored at a fixed top offset (`mt-8 sm:mt-11`) beneath the quiet category/track/level kicker so revealing the answer never shifts the prompt position (even in `Mixed` direction).
+- **Header Controls**: Close (`×`), session title & remaining counter, **Undo last action** (`Undo2` — undoes rating, hiding, or burying a card), 1-tap **Ask in the gym** quick button (`MessageCircleQuestion`, highlighted in accent when flagged), and **Card options** (`MoreHorizontal`, showing a subtle dot when the card has a personal note, custom edit, or leech flag).
+- **Card Options Bottom Sheet**:
+  - 2×2 quick actions: **Edit card** (opens `CardEditorModal` directly over the session), **Ask in the gym** toggle, **Bury today** (skip until tomorrow, supports Undo), and **Hide card** (suspend permanently, supports Undo).
+  - **Personal note / mnemonic** editor saved per card and shown quietly on reveal.
+  - **Card info** (State, Ease %, Interval, Reps · Lapses, Leech flag at `>= 4` lapses) + inline 2-tap **Reset card** back to New.
+- **Revealed Content**: Hairline divider, bold answer with German audio button, optional FIG abbreviations, and revealed context block (`usageDe` with dedicated speaker button, `usageEn`, `explanation`, plus user's personal note).
 - **Thumb-Zone Footer**:
   - Unrevealed: full-width **Show Answer** button.
   - SRS mode: 4 distinctly color-coded rating buttons (`Again`, `Hard`, `Good`, `Easy`) with live interval previews.
   - Test mode: 2-button (`Missed`, `Got it`) bar; completion summary lists missed cards with a 1-tap **Retry Missed** button.
-- **Keyboard Shortcuts**: `Space`/`Enter` reveal, `1`–`4` rate (`Space` = Good), `A` speak German, `Z` (or `Cmd/Ctrl+Z`) undo, `Esc` close.
+- **Keyboard Shortcuts**: `Space`/`Enter` reveal, `1`–`4` rate (`Space` = Good), `A` speak German, `Z` (or `Cmd/Ctrl+Z`) undo, `Esc` close modal/sheet or session.
+
+## `CardEditorModal.tsx`
+- **Purpose**: Mobile-first bottom sheet / desktop modal to modify any bundled or custom card (`german`, `english`, `discipline`, `level`, `abbrDe`, `abbrEn`, `usageDe`, `usageEn`, `explanation`) directly from an active session or from the Card Browser.
+- **Restore Original**: Bundled card edits are stored non-destructively in `cardOverrides`, displaying a 1-tap **Restore original** button whenever an official card has been modified.
 
 ## `CategoriesView.tsx`
-- **Purpose**: Fast browsing and launching of filtered SRS study sessions and studied-only tests.
+- **Purpose**: Fast browsing and launching of filtered SRS study sessions, studied-only tests, the **"Ask in the gym"** folder, and direct card browsing.
 - **Controls**:
+  - Header **Browse Cards** button (`[data-testid="browse-all-btn"]`) opens `DeckBrowserModal` immediately without starting a session or test.
+  - Dedicated **"Ask in the gym"** folder bar with live card count, **Browse**, and **Study** buttons.
   - Two symmetrical 5-column segmented rows: **Track** (`All | Common | MAG | WAG | Body`) and **Level** (`All | L1 | L2 | L3 | L4`).
   - **Study Filter** (due cards in filter) and **Test (N)** (strictly studied cards in filter, capped by `testCardLimit`; disabled when 0 studied).
-  - Hairline-divided compact category list with per-category **Study** and **Test** buttons (per-category **Test** is also restricted to studied cards capped by `testCardLimit`).
+  - Hairline-divided compact category list: tap any category title to browse every card in that category directly, or tap **Study** / **Test**.
 
 ## `ProgressView.tsx`
-- **Purpose**: Compact progress overview.
-- **Sections**: 4-card KPI grid (Mastered, Streak, Pass Rate, Due Now), compact Maturity bar + 14-day review bar chart, and a tabbed `Levels | Categories` mastery breakdown card.
+- **Purpose**: Compact progress & workload overview.
+- **Sections**:
+  - 4-card KPI grid (Streak, Today, Mastered, Recall).
+  - Conditional **Difficult cards (N)** 1-tap drill trigger (shown only when studied cards have `lapses >= 2` or `easeFactor <= 1.9`).
+  - Compact Maturity bar + tabbed **Last 14d | Next 7d** chart card (historical activity and Anki-style 7-day due workload forecast).
+  - Tabbed `Levels | Categories` mastery breakdown card.
 
 ## `SettingsView.tsx`
 - **Purpose**: Clean, phone-first settings screen avoiding long scroll walls.
 - **Always Visible**:
   - **Appearance**: Theme (`light` / `dark` / `system`), Accent (`Rose` / `Coral` / `Crimson` / `Cobalt`), Card Text Size (`compact` / `standard` / `large`).
-  - **Study & Audio**: 1-tap **Study scope** row (opens `ScopeSheet`), Direction (`EN → DE` / `DE → EN`), 3-column numeric limits (**Daily goal**, **New / day**, **Test limit**), Auto-play German audio switch, and **Voice speed** (`0.75×`, `1×`, `1.15×`, `1.3×`, `1.5×`) + Test button.
+  - **Study & Audio**: 1-tap **Study scope** row (opens `ScopeSheet`), Direction (`EN → DE` / `DE → EN` / `Mixed`), 3-column numeric limits (**Daily goal**, **New / day**, **Test limit**), Auto-play German audio switch, and **Voice speed** (`0.75×`, `1×`, `1.15×`, `1.3×`, `1.5×`) + Test button.
 - **Collapsible Disclosure Sections (`aria-expanded`)**:
   1. **Anki Timesteps & Scaling**: Presets, learning/relearning step inputs with validation, SM-2 numeric inputs, live repetition growth preview, and 4-color sample rating preview.
   2. **Card Display & Queue**: Switches for `showExamples`, `showCategoryKicker`, `showAbbreviations`, `showButtonIntervals`, `showRemainingCount`, plus `newCardOrder` and `dailyReviewLimit`.
-  3. **Deck, Import & Backup**: Library counts (`active · hidden · custom`), quick **Hidden (N)** & **Browse** buttons, CSV/JSON file import with preview, JSON backup export/restore, `PWAInstallButton`, and inline two-step Reset Progress.
+  3. **Deck, Import & Backup**: Library counts (`active · hidden · custom`), quick **Hidden (N)** & **Browse** buttons, CSV/JSON file import with preview, JSON backup export/restore (including personal notes), `PWAInstallButton`, and inline two-step Reset Progress.
 
 ## `DeckBrowserModal.tsx`
-- **Purpose**: Searchable modal over all 870+ terms (including custom and hidden cards).
-- **Features**: Live text search, filter dropdown (`All`, `Common MAG+WAG`, `MAG`, `WAG`, `Body & Pain`, `Hidden (N)`), inline **Add Term** form, German audio playback, **Hide / Unhide** toggle per row, and delete button for custom cards.
+- **Purpose**: Full paginated card browser over all 870+ terms (including custom, edited, gym-flagged, and hidden cards) accessible directly from Categories or Settings without starting a session.
+- **Features**: Live text search, filter dropdown (`All`, `Ask in the gym (N)`, `Common MAG+WAG`, `MAG`, `WAG`, `Body & Pain`, `Hidden (N)`), optional clearable category filter, paginated loading (**Show more** / **Show all**) with no hard cap, inline **Add** form, German audio playback, **Ask in the gym** toggle, **Edit** button (`CardEditorModal`), **Hide / Unhide** toggle, and delete button for custom cards.
 
 ## `PWAInstallButton.tsx`
 - **Purpose**: Renders native PWA install CTA when `beforeinstallprompt` fires, iOS Safari Add-to-Home-Screen hint when applicable, or an installed confirmation message in standalone mode.

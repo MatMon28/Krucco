@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { mergeCards, normalizeFigDataset, parseImportedFile } from './importer';
+import { applyCardOverrides, mergeCards, normalizeFigDataset, parseImportedFile } from './importer';
 
 test('loads all 870 official MAG, WAG & Body/Pain terms without data loss', () => {
   const magRaw = JSON.parse(
@@ -80,4 +80,48 @@ test('parseImportedFile rejects malformed CSV missing required columns', () => {
   const res = parseImportedFile(badCsv, 'bad.csv');
   assert.ok(res.error);
   assert.equal(res.cards.length, 0);
+});
+
+test('applyCardOverrides updates bundled card fields without mutating originals', () => {
+  const base = [
+    {
+      id: 'mag-001',
+      discipline: 'MAG' as const,
+      level: 1 as const,
+      category: 'pommel_horse',
+      categoryNameEn: 'Pommel Horse',
+      categoryNameDe: 'Pauschenpferd',
+      english: 'Pommel horse',
+      german: 'das Pauschenpferd',
+      abbrDe: 'PP',
+      abbrEn: 'PH',
+      usageDe: null,
+      usageEn: null,
+      explanation: null,
+    },
+  ];
+
+  const overridden = applyCardOverrides(base, {
+    'mag-001': {
+      german: 'Pauschenpferd (im Training)',
+      level: 2,
+      usageDe: 'Ich übe Kreisflanken am Pauschenpferd.',
+      explanation: 'Confirmed with coach',
+    },
+  });
+
+  assert.equal(overridden[0].id, 'mag-001');
+  assert.equal(overridden[0].category, 'pommel_horse');
+  assert.equal(overridden[0].english, 'Pommel horse');
+  assert.equal(overridden[0].german, 'Pauschenpferd (im Training)');
+  assert.equal(overridden[0].level, 2);
+  assert.equal(overridden[0].usageDe, 'Ich übe Kreisflanken am Pauschenpferd.');
+  assert.equal(overridden[0].explanation, 'Confirmed with coach');
+  // Original array remains untouched
+  assert.equal(base[0].german, 'das Pauschenpferd');
+  assert.equal(base[0].level, 1);
+
+  // Removing override restores original cleanly
+  const restored = applyCardOverrides(base, {});
+  assert.equal(restored[0].german, 'das Pauschenpferd');
 });

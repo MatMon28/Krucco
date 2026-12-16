@@ -16,6 +16,7 @@ interface ScopeSheetProps {
   cards: Card[];
   progressMap: Record<string, CardProgress>;
   todayRecord: DayRecord;
+  buriedCardIds?: Set<string>;
   settings: KruccoSettings;
   onUpdateSettings: (patch: Partial<KruccoSettings>) => void;
   onClose: () => void;
@@ -38,6 +39,7 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
   cards,
   progressMap,
   todayRecord,
+  buriedCardIds,
   settings,
   onUpdateSettings,
   onClose,
@@ -64,8 +66,11 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
   }, [cards, settings.activeDisciplines, settings.onlyCommonMagWag, settings.activeLevels]);
 
   const liveQueue = useMemo(
-    () => buildStudyQueue(cards, progressMap, settings, todayRecord, Date.now()),
-    [cards, progressMap, settings, todayRecord]
+    () =>
+      buildStudyQueue(cards, progressMap, settings, todayRecord, Date.now(), {
+        buriedCardIds,
+      }),
+    [cards, progressMap, settings, todayRecord, buriedCardIds]
   );
 
   const isFiltered =
@@ -347,6 +352,7 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
                 [
                   { id: 'en-de', label: 'EN → DE' },
                   { id: 'de-en', label: 'DE → EN' },
+                  { id: 'mixed', label: 'Mixed' },
                 ] as Array<{ id: StudyDirection; label: string }>
               ).map((opt) => {
                 const active = settings.direction === opt.id;
@@ -356,7 +362,7 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
                     type="button"
                     onClick={() => onUpdateSettings({ direction: opt.id })}
                     aria-pressed={active}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold min-h-[34px] whitespace-nowrap cursor-pointer ${
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold min-h-[34px] whitespace-nowrap cursor-pointer ${
                       active
                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                         : 'text-[var(--text-muted)]'

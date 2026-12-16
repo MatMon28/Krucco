@@ -382,6 +382,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 [
                   { id: 'en-de', label: 'EN → DE' },
                   { id: 'de-en', label: 'DE → EN' },
+                  { id: 'mixed', label: 'Mixed' },
                 ] as Array<{ id: StudyDirection; label: string }>
               ).map((opt) => {
                 const active = settings.direction === opt.id;
@@ -391,7 +392,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     onClick={() => onUpdateSettings({ direction: opt.id })}
                     aria-pressed={active}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold min-h-[34px] whitespace-nowrap cursor-pointer ${
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold min-h-[34px] whitespace-nowrap cursor-pointer ${
                       active
                         ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import {
   computeStreak,
+  getDifficultCardIds,
   getLast14DaysStats,
+  getNext7DaysForecast,
   getTodayRecord,
   isCardLearning,
   isCardMastered,
@@ -13,6 +16,7 @@ interface ProgressViewProps {
   levels: LevelMeta[];
   progressMap: Record<string, CardProgress>;
   dailyStats: DailyStatsMap;
+  onStartDifficultSession?: (cardIds: string[]) => void;
 }
 
 export const ProgressView: React.FC<ProgressViewProps> = ({
@@ -20,13 +24,23 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   levels,
   progressMap,
   dailyStats,
+  onStartDifficultSession,
 }) => {
   const [breakdownTab, setBreakdownTab] = useState<'level' | 'category'>('level');
+  const [chartTab, setChartTab] = useState<'history' | 'forecast'>('history');
 
   const now = Date.now();
   const streak = useMemo(() => computeStreak(dailyStats, now), [dailyStats, now]);
   const today = useMemo(() => getTodayRecord(dailyStats, now), [dailyStats, now]);
   const last14Days = useMemo(() => getLast14DaysStats(dailyStats, now), [dailyStats, now]);
+  const next7Days = useMemo(
+    () => getNext7DaysForecast(cards, progressMap, now),
+    [cards, progressMap, now]
+  );
+  const difficultCardIds = useMemo(
+    () => getDifficultCardIds(cards, progressMap),
+    [cards, progressMap]
+  );
 
   const totals = useMemo(() => {
     let mastered = 0;
@@ -52,6 +66,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   }, [cards, progressMap, dailyStats]);
 
   const maxDayCount = Math.max(10, ...last14Days.map((d) => d.reviewed));
+  const forecastTotal = useMemo(
+    () => next7Days.reduce((sum, d) => sum + d.dueCount, 0),
+    [next7Days]
+  );
+  const maxForecastCount = Math.max(5, ...next7Days.map((d) => d.dueCount));
 
   const levelBreakdown = useMemo(() => {
     return ([1, 2, 3, 4] as LevelNumber[]).map((lvl) => {
@@ -131,7 +150,30 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </div>
       </section>
 
-      {/* Maturity & 14-Day Activity */}
+      {/* Conditional Anki Difficult / Leech Cards Drill */}
+      {difficultCardIds.length > 0 && onStartDifficultSession && (
+        <button
+          type="button"
+          onClick={() => onStartDifficultSession(difficultCardIds)}
+          data-testid="difficult-cards-btn"
+          className="mt-4 flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 px-4 py-3.5 text-left transition-colors hover:bg-[var(--accent-soft)] min-h-[54px] cursor-pointer"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              Difficult cards ({difficultCardIds.length})
+            </p>
+            <p className="text-xs text-[var(--text-muted)]">
+              Repeated lapses or low ease · drill hardest first
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] shrink-0">
+            <span>Study</span>
+            <ArrowRight className="w-4 h-4" />
+          </span>
+        </button>
+      )}
+
+      {/* Maturity & Activity / 7-Day Forecast */}
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section
           aria-label="Card maturity"
@@ -186,53 +228,137 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </section>
 
         <section
-          aria-label="14-day review activity"
+          aria-label={chartTab === 'history' ? '14-day review activity' : '7-day upcoming forecast'}
           className="lg:col-span-7 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
         >
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
-              Last 14 Days
-            </h2>
-            <span className="text-xs text-[var(--text-muted)] tabular-nums">
-              {totals.totalReviewed} total
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                {chartTab === 'history' ? 'Activity' : 'Forecast'}
+              </h2>
+              <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                {chartTab === 'history'
+                  ? `${totals.totalReviewed} total reviews`
+                  : `${forecastTotal} due next 7 days`}
+              </p>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Chart range"
+              className="inline-flex rounded-xl bg-[var(--bg-subtle)] p-0.5 shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => setChartTab('history')}
+                aria-pressed={chartTab === 'history'}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold min-h-[30px] whitespace-nowrap cursor-pointer ${
+                  chartTab === 'history'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                    : 'text-[var(--text-muted)]'
+                }`}
+              >
+                Last 14d
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartTab('forecast')}
+                aria-pressed={chartTab === 'forecast'}
+                data-testid="forecast-tab-btn"
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold min-h-[30px] whitespace-nowrap cursor-pointer ${
+                  chartTab === 'forecast'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                    : 'text-[var(--text-muted)]'
+                }`}
+              >
+                Next 7d
+              </button>
+            </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-14 gap-1 sm:gap-1.5 items-end h-28 pt-3">
-            {last14Days.map((day) => {
-              const heightPct =
-                day.reviewed > 0 ? Math.max(12, Math.round((day.reviewed / maxDayCount) * 100)) : 5;
-              return (
-                <div
-                  key={day.dateKey}
-                  className="flex flex-col items-center justify-end h-full gap-1"
-                  title={`${day.dateKey}: ${day.reviewed} reviews`}
-                >
-                  <div className="w-full flex-1 flex items-end">
-                    <div
-                      className={`w-full rounded-t-sm transition-all duration-300 ${
-                        day.reviewed === 0
-                          ? 'bg-[var(--ring-track)]'
-                          : day.isToday
-                            ? 'bg-[var(--accent)]'
-                            : 'bg-[var(--accent)]/65'
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
-                  </div>
-                  <span
-                    className={`text-[10px] leading-none ${
-                      day.isToday
-                        ? 'font-bold text-[var(--accent)]'
-                        : 'text-[var(--text-muted)]'
-                    }`}
+          {chartTab === 'history' ? (
+            <div className="mt-4 grid grid-cols-14 gap-1 sm:gap-1.5 items-end h-28 pt-3">
+              {last14Days.map((day) => {
+                const heightPct =
+                  day.reviewed > 0 ? Math.max(12, Math.round((day.reviewed / maxDayCount) * 100)) : 5;
+                return (
+                  <div
+                    key={day.dateKey}
+                    className="flex flex-col items-center justify-end h-full gap-1"
+                    title={`${day.dateKey}: ${day.reviewed} reviews`}
                   >
-                    {day.dayLabel}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                    <div className="w-full flex-1 flex items-end">
+                      <div
+                        className={`w-full rounded-t-sm transition-all duration-300 ${
+                          day.reviewed === 0
+                            ? 'bg-[var(--ring-track)]'
+                            : day.isToday
+                              ? 'bg-[var(--accent)]'
+                              : 'bg-[var(--accent)]/65'
+                        }`}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`text-[10px] leading-none ${
+                        day.isToday
+                          ? 'font-bold text-[var(--accent)]'
+                          : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {day.dayLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div
+              className="mt-4 grid grid-cols-7 gap-2 items-end h-28 pt-1"
+              data-testid="forecast-chart"
+            >
+              {next7Days.map((day) => {
+                const heightPct =
+                  day.dueCount > 0
+                    ? Math.max(16, Math.round((day.dueCount / maxForecastCount) * 82))
+                    : 6;
+                return (
+                  <div
+                    key={day.dateKey}
+                    className="flex flex-col items-center justify-end h-full gap-1.5"
+                    title={`${day.dateKey}: ${day.dueCount} due`}
+                  >
+                    <div className="w-full flex-1 flex flex-col items-center justify-end gap-1">
+                      {day.dueCount > 0 && (
+                        <span className="font-mono-num text-[10px] font-semibold text-[var(--text-secondary)] leading-none">
+                          {day.dueCount}
+                        </span>
+                      )}
+                      <div
+                        className={`w-full rounded-t-md transition-all duration-300 ${
+                          day.dueCount === 0
+                            ? 'bg-[var(--ring-track)]'
+                            : day.isToday
+                              ? 'bg-[var(--accent)]'
+                              : 'bg-[var(--accent)]/60'
+                        }`}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                    </div>
+                    <span
+                      className={`text-[10px] leading-none ${
+                        day.isToday
+                          ? 'font-bold text-[var(--accent)]'
+                          : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {day.dayLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       </div>
 

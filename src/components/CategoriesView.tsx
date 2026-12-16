@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, ClipboardCheck } from 'lucide-react';
+import { BookOpen, ChevronRight, ClipboardCheck, MessageCircleQuestion, Search } from 'lucide-react';
 import { isCommonMagWagCard } from '../domain/commonTerms';
 import { isCardMastered, isCardStudied } from '../domain/srs';
 import type {
@@ -9,12 +9,15 @@ import type {
   Discipline,
   LevelNumber,
 } from '../domain/types';
+import type { BrowserFilter } from './DeckBrowserModal';
 
 interface CategoriesViewProps {
   cards: Card[];
   progressMap: Record<string, CardProgress>;
   testCardLimit: number;
+  gymQuestionIds: string[];
   onStartCustomSession: (config: ActiveSessionConfig) => void;
+  onOpenBrowser: (opts?: { filter?: BrowserFilter; categoryId?: string | null }) => void;
 }
 
 type CategoryTrackFilter = 'ALL' | 'COMMON' | Discipline;
@@ -31,7 +34,9 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
   cards,
   progressMap,
   testCardLimit,
+  gymQuestionIds,
   onStartCustomSession,
+  onOpenBrowser,
 }) => {
   const [trackFilter, setTrackFilter] = useState<CategoryTrackFilter>('ALL');
   const [levelFilter, setLevelFilter] = useState<'ALL' | LevelNumber>('ALL');
@@ -128,18 +133,88 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
           : trackFilter;
 
   const filterTestCount = Math.min(studiedInFilter.length, safeTestLimit);
+  const gymQuestionCount = gymQuestionIds.length;
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 sm:px-6 pt-5 pb-28 md:py-10">
-      {/* Minimal Header */}
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-          Categories
-        </h1>
-        <p className="text-xs sm:text-sm text-[var(--text-muted)] tabular-nums">
-          {filteredCards.length} terms · {studiedInFilter.length} studied
-        </p>
+      {/* Minimal Header with 1-Tap Browse All Cards */}
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+            Categories
+          </h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-[var(--text-muted)] tabular-nums">
+            {filteredCards.length} terms · {studiedInFilter.length} studied
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            onOpenBrowser({
+              filter: trackFilter === 'ALL' ? 'ALL' : trackFilter,
+              categoryId: null,
+            })
+          }
+          data-testid="browse-all-btn"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[42px] whitespace-nowrap cursor-pointer shrink-0"
+        >
+          <Search className="w-4 h-4 text-[var(--accent)]" />
+          <span>Browse Cards</span>
+        </button>
       </div>
+
+      {/* Dedicated "Ask in the gym" Folder */}
+      <section
+        aria-label="Ask in the gym folder"
+        data-testid="ask-gym-folder"
+        className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 sm:px-5"
+      >
+        <button
+          type="button"
+          onClick={() => onOpenBrowser({ filter: 'ASK_GYM', categoryId: null })}
+          data-testid="browse-gym-folder-btn"
+          className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+            <MessageCircleQuestion className="w-5 h-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
+              Ask in the gym
+            </h2>
+            <p className="text-xs text-[var(--text-muted)] tabular-nums truncate">
+              {gymQuestionCount > 0
+                ? `${gymQuestionCount} ${gymQuestionCount === 1 ? 'card' : 'cards'} to confirm`
+                : 'Flag cards to confirm'}
+            </p>
+          </div>
+        </button>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onOpenBrowser({ filter: 'ASK_GYM', categoryId: null })}
+            className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[40px] whitespace-nowrap cursor-pointer"
+          >
+            Browse
+          </button>
+          {gymQuestionCount > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                onStartCustomSession({
+                  mode: 'filtered-srs',
+                  title: 'Ask in the gym',
+                  cardIds: gymQuestionIds,
+                })
+              }
+              className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] min-h-[40px] whitespace-nowrap cursor-pointer"
+            >
+              Study
+            </button>
+          )}
+        </div>
+      </section>
 
       {/* Symmetrical 2-Row Thumb-Friendly Filters */}
       <div className="mt-4 space-y-2.5 sm:flex sm:items-center sm:justify-between sm:space-y-0 sm:gap-3">
@@ -247,7 +322,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
         </button>
       </div>
 
-      {/* Ultra-Minimal Hairline-Divided Category List */}
+      {/* Ultra-Minimal Hairline-Divided Category List — Tap any title to browse cards directly */}
       {categoryGroups.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
           <p className="text-sm font-semibold text-[var(--text-primary)]">
@@ -277,15 +352,23 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                 key={group.id}
                 className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
               >
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)] truncate">
-                    {group.nameEn}
-                  </h2>
+                <button
+                  type="button"
+                  onClick={() => onOpenBrowser({ filter: 'ALL', categoryId: group.id })}
+                  aria-label={`Browse ${group.nameEn} cards`}
+                  className="min-w-0 flex-1 text-left cursor-pointer group"
+                >
+                  <div className="flex items-center gap-1 min-w-0">
+                    <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
+                      {group.nameEn}
+                    </h2>
+                    <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)] opacity-65 group-hover:text-[var(--accent)] transition-colors" />
+                  </div>
                   <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums truncate">
                     {discLabel} · {group.cards.length} terms · {group.studiedIds.length} studied
                     {masteryPct > 0 ? ` · ${masteryPct}% mastered` : ''}
                   </p>
-                </div>
+                </button>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button

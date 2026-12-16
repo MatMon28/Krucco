@@ -73,86 +73,96 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
     settings.activeCategories.length > 0;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 pt-4 pb-24 md:px-6 md:py-14">
+    <main className="mx-auto w-full max-w-5xl px-5 pt-0 pb-24 md:px-6 md:py-14">
       <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-center">
         {/* Primary Focal Anchor: Pure Minimal Style 3 Hero */}
         <section
           aria-label="Today's study session"
-          className="md:col-span-7 min-h-[calc(100svh-6.75rem)] md:min-h-0 flex flex-col items-center justify-center text-center md:rounded-3xl md:border md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:px-10 md:py-12"
+          className="md:col-span-7 min-h-[calc(100svh-5.75rem)] md:min-h-0 flex flex-col items-center text-center md:rounded-3xl md:border md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:px-10 md:py-12"
         >
-          {/* Mobile Wordmark */}
-          <h1 className="md:hidden font-display text-[2.25rem] font-extrabold tracking-tight text-[var(--text-primary)] mb-7">
-            Krucco
-          </h1>
-          <h1 className="hidden md:block font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-6">
-            Today&apos;s Session
-          </h1>
-
-          {/* Circular Daily Progress Ring */}
-          <div
-            className="relative flex items-center justify-center"
-            data-testid="daily-progress-ring"
+          {/* Entire area above Start Session is tappable to launch the session */}
+          <button
+            type="button"
+            onClick={hasQueue ? onStartSession : onPracticeAhead}
+            disabled={!hasQueue && queue.totalActiveCards === 0}
+            aria-label={hasQueue ? 'Start study session' : 'Practice extra cards'}
+            data-testid="hero-start-trigger"
+            className="w-full flex-1 md:flex-none flex flex-col items-center justify-end pt-8 pb-7 text-center rounded-2xl transition-transform duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:cursor-default disabled:active:scale-100 cursor-pointer"
           >
-            <svg
-              width="196"
-              height="196"
-              viewBox="0 0 196 196"
-              className="-rotate-90"
-              aria-hidden="true"
-            >
-              <circle
-                cx="98"
-                cy="98"
-                r={ringRadius}
-                fill="none"
-                stroke="var(--ring-track)"
-                strokeWidth="12"
-              />
-              <circle
-                cx="98"
-                cy="98"
-                r={ringRadius}
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="12"
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                className="transition-[stroke-dashoffset] duration-500 ease-out"
-              />
-            </svg>
+            {/* Mobile Wordmark */}
+            <h1 className="md:hidden font-display text-[2.25rem] font-extrabold tracking-tight text-[var(--text-primary)] mb-7">
+              Krucco
+            </h1>
+            <h1 className="hidden md:block font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-6">
+              Today&apos;s Session
+            </h1>
 
-            <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
-              <span className="font-display tabular-nums text-[1.65rem] font-bold tracking-tight text-[var(--text-primary)]">
-                {todayReviewed} of {safeGoal}
-              </span>
-              <span className="mt-0.5 text-sm text-[var(--text-muted)]">cards done</span>
+            {/* Circular Daily Progress Ring */}
+            <div
+              className="relative flex items-center justify-center"
+              data-testid="daily-progress-ring"
+            >
+              <svg
+                width="196"
+                height="196"
+                viewBox="0 0 196 196"
+                className="-rotate-90"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="98"
+                  cy="98"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="var(--ring-track)"
+                  strokeWidth="12"
+                />
+                <circle
+                  cx="98"
+                  cy="98"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={strokeDashoffset}
+                  className="transition-[stroke-dashoffset] duration-500 ease-out"
+                />
+              </svg>
+
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
+                <span className="font-display tabular-nums text-[1.65rem] font-bold tracking-tight text-[var(--text-primary)]">
+                  {todayReviewed} of {safeGoal}
+                </span>
+                <span className="mt-0.5 text-sm text-[var(--text-muted)]">cards done</span>
+              </div>
             </div>
-          </div>
 
-          {/* Quiet Unboxed Queue Summary */}
-          <div className="mt-7 space-y-1">
-            <p className="text-base font-medium text-[var(--text-primary)]">
-              {hasQueue ? 'Ready to study' : 'All caught up for today'}
-            </p>
-            <p
-              className="text-sm text-[var(--text-muted)] tabular-nums"
-              data-testid="queue-summary"
-            >
-              <span>{queue.totalDueCount} due</span>
-              <span className="mx-2" aria-hidden="true">·</span>
-              <span>{queue.totalNewAvailable} new</span>
-              {streak > 0 && (
-                <>
-                  <span className="mx-2" aria-hidden="true">·</span>
-                  <span>{streak}d streak</span>
-                </>
-              )}
-            </p>
-          </div>
+            {/* Quiet Unboxed Queue Summary */}
+            <div className="mt-7 space-y-1">
+              <p className="text-base font-medium text-[var(--text-primary)]">
+                {hasQueue ? 'Ready to study' : 'All caught up for today'}
+              </p>
+              <p
+                className="text-sm text-[var(--text-muted)] tabular-nums"
+                data-testid="queue-summary"
+              >
+                <span>{queue.totalDueCount} due</span>
+                <span className="mx-2" aria-hidden="true">·</span>
+                <span>{queue.totalNewAvailable} new</span>
+                {streak > 0 && (
+                  <>
+                    <span className="mx-2" aria-hidden="true">·</span>
+                    <span>{streak}d streak</span>
+                  </>
+                )}
+              </p>
+            </div>
+          </button>
 
           {/* 1-Tap Primary CTA in Natural Thumb Zone */}
-          <div className="mt-7 w-full max-w-xs space-y-3">
+          <div className="w-full max-w-xs space-y-3 shrink-0">
             {hasQueue ? (
               <button
                 type="button"
@@ -190,6 +200,9 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
               <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
             </button>
           </div>
+
+          {/* Balanced bottom spacer on mobile so hero sits optically centered while entire area above Start Session is tappable */}
+          <div className="h-24 shrink-0 md:hidden" aria-hidden="true" />
         </section>
 
         {/* Desktop-only Supporting Overview (hidden on mobile to keep phone home ultra-minimal) */}

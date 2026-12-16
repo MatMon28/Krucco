@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 import { CategoriesView } from './components/CategoriesView';
-import { DeckBrowserModal } from './components/DeckBrowserModal';
+import { DeckBrowserModal, type BrowserFilter } from './components/DeckBrowserModal';
 import { FlashcardSession } from './components/FlashcardSession';
 import { LearnHome } from './components/LearnHome';
 import { DesktopTopBar, MobileBottomNav, OfflineIndicator } from './components/Navigation';
@@ -9,7 +9,7 @@ import { ProgressView } from './components/ProgressView';
 import { ScopeSheet } from './components/ScopeSheet';
 import { SettingsView } from './components/SettingsView';
 import { matchesStudyScope } from './domain/commonTerms';
-import { mergeCards, normalizeFigDataset } from './domain/importer';
+import { applyCardOverrides, mergeCards, normalizeFigDataset } from './domain/importer';
 import {
   buildStudyQueue,
   computeStreak,
@@ -22,14 +22,22 @@ import {
 } from './domain/srs';
 import {
   createBackupPayload,
+  loadBuriedCards,
+  loadCardNotes,
+  loadCardOverrides,
   loadCustomCards,
   loadDailyStats,
+  loadGymQuestionCardIds,
   loadHiddenCardIds,
   loadProgressMap,
   loadSettings,
   parseBackupPayload,
+  saveBuriedCards,
+  saveCardNotes,
+  saveCardOverrides,
   saveCustomCards,
   saveDailyStats,
+  saveGymQuestionCardIds,
   saveHiddenCardIds,
   saveProgressMap,
   saveSettings,
@@ -37,7 +45,11 @@ import {
 import type {
   ActiveSessionConfig,
   AppTab,
+  BuriedCardsMap,
   Card,
+  CardNotesMap,
+  CardOverride,
+  CardOverridesMap,
   CardProgress,
   DailyStatsMap,
   KruccoSettings,
@@ -45,9 +57,10 @@ import type {
   Rating,
 } from './domain/types';
 
-const MAG_VOCAB_URL = '/assets/aistudio/mag_german_english_vocab_951ec2a7.json';
-const WAG_VOCAB_URL = '/assets/aistudio/wag_german_english_vocab_6e0f3446.json';
-const BODY_VOCAB_URL = '/assets/aistudio/body_conditioning_pain_german_english_f08eeb05.json';
+const BASE_URL = import.meta.env.BASE_URL || './';
+const MAG_VOCAB_URL = `${BASE_URL}assets/aistudio/mag_german_english_vocab_951ec2a7.json`;
+const WAG_VOCAB_URL = `${BASE_URL}assets/aistudio/wag_german_english_vocab_6e0f3446.json`;
+const BODY_VOCAB_URL = `${BASE_URL}assets/aistudio/body_conditioning_pain_german_english_f08eeb05.json`;
 
 const DARK_THEME_COLORS: Record<KruccoSettings['accent'], string> = {
   rose: '#141316',
@@ -76,10 +89,19 @@ export default function App() {
   const [dailyStats, setDailyStats] = useState<DailyStatsMap>(() => loadDailyStats());
   const [customCards, setCustomCards] = useState<Card[]>(() => loadCustomCards());
   const [hiddenCardIds, setHiddenCardIds] = useState<string[]>(() => loadHiddenCardIds());
+  const [buriedCards, setBuriedCards] = useState<BuriedCardsMap>(() => loadBuriedCards());
+  const [cardNotes, setCardNotes] = useState<CardNotesMap>(() => loadCardNotes());
+  const [gymQuestionCardIds, setGymQuestionCardIds] = useState<string[]>(() =>
+    loadGymQuestionCardIds()
+  );
+  const [cardOverrides, setCardOverrides] = useState<CardOverridesMap>(() => loadCardOverrides());
 
   const [activeTab, setActiveTab] = useState<AppTab>('learn');
   const [activeSession, setActiveSession] = useState<ActiveSessionConfig | null>(null);
-  const [deckBrowserFilter, setDeckBrowserFilter] = useState<'ALL' | 'HIDDEN' | null>(null);
+  const [deckBrowserState, setDeckBrowserState] = useState<{
+    filter: BrowserFilter;
+    categoryId?: string | null;
+  } | null>(null);
   const [showScopeSheet, setShowScopeSheet] = useState(false);
 
   // Register offline service worker cleanly
@@ -166,16 +188,23 @@ export default function App() {
   }, [settings.colorMode, settings.accent]);
 
   const allCards = useMemo(
-    () => mergeCards(bundledCards, customCards).merged,
-    [bundledCards, customCards]
+    () => applyCardOverrides(mergeCards(bundledCards, customCards).merged, cardOverrides),
+    [bundledCards, customCards, cardOverrides]
   );
 
   const hiddenSet = useMemo(() => new Set(hiddenCardIds), [hiddenCardIds]);
+  const gymQuestionSet = useMemo(() => new Set(gymQuestionCardIds), [gymQuestionCardIds]);
+  const overriddenSet = useMemo(() => new Set(Object.keys(cardOverrides)), [cardOverrides]);
 
   const visibleCards = useMemo(
     () => (hiddenSet.size === 0 ? allCards : allCards.filter((c) => !hiddenSet.has(c.id))),
     [allCards, hiddenSet]
   );
+
+  const validGymQuestionIds = useMemo(() => {
+    const known = new Set(allCards.map((c) => c.id));
+    return gymQuestionCardIds.filter((id) => known.has(id));
+  }, [allCards, gymQuestionCardIds]);
 
   const cardsById = useMemo(() => {
     const map = new Map<string, Card>();
@@ -184,12 +213,24 @@ export default function App() {
   }, [allCards]);
 
   const nowMs = Date.now();
+  const todayKey = getLocalDateKey(nowMs);
   const todayRecord = useMemo(() => getTodayRecord(dailyStats, nowMs), [dailyStats, nowMs]);
   const streak = useMemo(() => computeStreak(dailyStats, nowMs), [dailyStats, nowMs]);
 
+  const todayBuriedSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const [cardId, buriedDate] of Object.entries(buriedCards)) {
+      if (buriedDate === todayKey) set.add(cardId);
+    }
+    return set;
+  }, [buriedCards, todayKey]);
+
   const studyQueue = useMemo(
-    () => buildStudyQueue(visibleCards, progressMap, settings, todayRecord, nowMs),
-    [visibleCards, progressMap, settings, todayRecord, nowMs]
+    () =>
+      buildStudyQueue(visibleCards, progressMap, settings, todayRecord, nowMs, {
+        buriedCardIds: todayBuriedSet,
+      }),
+    [visibleCards, progressMap, settings, todayRecord, nowMs, todayBuriedSet]
   );
 
   const { masteredCount, learningCount } = useMemo(() => {
@@ -251,6 +292,114 @@ export default function App() {
     });
   }, []);
 
+  const handleBuryCard = useCallback((cardId: string) => {
+    const key = getLocalDateKey();
+    setBuriedCards((prev) => {
+      const next = { ...prev, [cardId]: key };
+      saveBuriedCards(next);
+      return next;
+    });
+  }, []);
+
+  const handleUnburyCard = useCallback((cardId: string) => {
+    setBuriedCards((prev) => {
+      if (!(cardId in prev)) return prev;
+      const next = { ...prev };
+      delete next[cardId];
+      saveBuriedCards(next);
+      return next;
+    });
+  }, []);
+
+  const handleSaveCardNote = useCallback((cardId: string, note: string) => {
+    setCardNotes((prev) => {
+      const next = { ...prev };
+      if (note.trim().length > 0) {
+        next[cardId] = note.trim();
+      } else {
+        delete next[cardId];
+      }
+      saveCardNotes(next);
+      return next;
+    });
+  }, []);
+
+  const handleResetSingleCard = useCallback((cardId: string) => {
+    setProgressMap((prev) => {
+      if (!(cardId in prev)) return prev;
+      const next = { ...prev };
+      delete next[cardId];
+      saveProgressMap(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleGymQuestion = useCallback((cardId: string) => {
+    setGymQuestionCardIds((prev) => {
+      const next = prev.includes(cardId)
+        ? prev.filter((id) => id !== cardId)
+        : [cardId, ...prev];
+      saveGymQuestionCardIds(next);
+      return next;
+    });
+  }, []);
+
+  const handleSaveCardOverride = useCallback(
+    (cardId: string, override: CardOverride) => {
+      const isCustom = customCards.some((c) => c.id === cardId);
+      if (isCustom) {
+        setCustomCards((prev) => {
+          const idx = prev.findIndex((c) => c.id === cardId);
+          if (idx === -1) return prev;
+          const next = [...prev];
+          const existing = next[idx];
+          next[idx] = {
+            ...existing,
+            english: override.english?.trim() || existing.english,
+            german: override.german?.trim() || existing.german,
+            discipline: override.discipline ?? existing.discipline,
+            level: override.level ?? existing.level,
+            abbrDe: override.abbrDe !== undefined ? override.abbrDe : existing.abbrDe,
+            abbrEn: override.abbrEn !== undefined ? override.abbrEn : existing.abbrEn,
+            usageDe: override.usageDe !== undefined ? override.usageDe : existing.usageDe,
+            usageEn: override.usageEn !== undefined ? override.usageEn : existing.usageEn,
+            explanation:
+              override.explanation !== undefined ? override.explanation : existing.explanation,
+          };
+          saveCustomCards(next);
+          return next;
+        });
+        return;
+      }
+
+      setCardOverrides((prev) => {
+        const next = { ...prev, [cardId]: override };
+        saveCardOverrides(next);
+        return next;
+      });
+    },
+    [customCards]
+  );
+
+  const handleResetCardOverride = useCallback((cardId: string) => {
+    setCardOverrides((prev) => {
+      if (!(cardId in prev)) return prev;
+      const next = { ...prev };
+      delete next[cardId];
+      saveCardOverrides(next);
+      return next;
+    });
+  }, []);
+
+  const handleStartDifficultSession = useCallback((cardIds: string[]) => {
+    if (cardIds.length === 0) return;
+    setActiveSession({
+      mode: 'filtered-srs',
+      title: 'Difficult Cards',
+      cardIds,
+    });
+  }, []);
+
   const handleStartDailySession = useCallback(() => {
     if (studyQueue.orderedIds.length === 0) return;
     setActiveSession({
@@ -263,12 +412,13 @@ export default function App() {
   const handlePracticeAhead = useCallback(() => {
     const extraQueue = buildStudyQueue(visibleCards, progressMap, settings, todayRecord, Date.now(), {
       ignoreLimits: true,
+      buriedCardIds: todayBuriedSet,
     });
     const ids =
       extraQueue.orderedIds.length > 0
         ? extraQueue.orderedIds.slice(0, 15)
         : visibleCards
-            .filter((c) => matchesStudyScope(c, settings))
+            .filter((c) => !todayBuriedSet.has(c.id) && matchesStudyScope(c, settings))
             .slice(0, 15)
             .map((c) => c.id);
 
@@ -278,7 +428,7 @@ export default function App() {
       title: 'Extra Practice',
       cardIds: ids,
     });
-  }, [visibleCards, progressMap, settings, todayRecord]);
+  }, [visibleCards, progressMap, settings, todayRecord, todayBuriedSet]);
 
   const handleRateSrs = useCallback(
     (cardId: string, rating: Rating) => {
@@ -397,7 +547,10 @@ export default function App() {
       progressMap,
       dailyStats,
       customCards,
-      hiddenCardIds
+      hiddenCardIds,
+      cardNotes,
+      gymQuestionCardIds,
+      cardOverrides
     );
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -408,7 +561,16 @@ export default function App() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }, [settings, progressMap, dailyStats, customCards, hiddenCardIds]);
+  }, [
+    settings,
+    progressMap,
+    dailyStats,
+    customCards,
+    hiddenCardIds,
+    cardNotes,
+    gymQuestionCardIds,
+    cardOverrides,
+  ]);
 
   const handleRestoreBackup = useCallback((rawText: string) => {
     const parsed = parseBackupPayload(rawText);
@@ -426,6 +588,15 @@ export default function App() {
     const restoredHidden = parsed.payload.hiddenCardIds ?? [];
     setHiddenCardIds(restoredHidden);
     saveHiddenCardIds(restoredHidden);
+    const restoredNotes = parsed.payload.cardNotes ?? {};
+    setCardNotes(restoredNotes);
+    saveCardNotes(restoredNotes);
+    const restoredGymQuestions = parsed.payload.gymQuestionCardIds ?? [];
+    setGymQuestionCardIds(restoredGymQuestions);
+    saveGymQuestionCardIds(restoredGymQuestions);
+    const restoredOverrides = parsed.payload.cardOverrides ?? {};
+    setCardOverrides(restoredOverrides);
+    saveCardOverrides(restoredOverrides);
     return {
       ok: true,
       message: `Backup restored (${Object.keys(parsed.payload.progress).length} card records, ${parsed.payload.customCards.length} custom terms).`,
@@ -437,6 +608,8 @@ export default function App() {
     saveProgressMap({});
     setDailyStats({});
     saveDailyStats({});
+    setBuriedCards({});
+    saveBuriedCards({});
   }, []);
 
   if (loadingDeck) {
@@ -477,11 +650,21 @@ export default function App() {
           session={activeSession}
           cardsById={cardsById}
           progressMap={progressMap}
+          cardNotes={cardNotes}
+          gymQuestionIds={gymQuestionSet}
+          overriddenCardIds={overriddenSet}
           settings={settings}
           onRateSrs={handleRateSrs}
           onUndoSrs={handleUndoSrs}
           onHideCard={handleHideCard}
           onUnhideCard={handleUnhideCard}
+          onBuryCard={handleBuryCard}
+          onUnburyCard={handleUnburyCard}
+          onSaveCardNote={handleSaveCardNote}
+          onToggleGymQuestion={handleToggleGymQuestion}
+          onSaveCardOverride={handleSaveCardOverride}
+          onResetCardOverride={handleResetCardOverride}
+          onResetCard={handleResetSingleCard}
           onClose={() => setActiveSession(null)}
           onRestartSession={(next) => setActiveSession(next)}
         />
@@ -521,7 +704,14 @@ export default function App() {
           cards={visibleCards}
           progressMap={progressMap}
           testCardLimit={settings.testCardLimit}
+          gymQuestionIds={validGymQuestionIds}
           onStartCustomSession={(config) => setActiveSession(config)}
+          onOpenBrowser={(opts) =>
+            setDeckBrowserState({
+              filter: opts?.filter ?? 'ALL',
+              categoryId: opts?.categoryId ?? null,
+            })
+          }
         />
       )}
 
@@ -531,6 +721,7 @@ export default function App() {
           levels={levels}
           progressMap={progressMap}
           dailyStats={dailyStats}
+          onStartDifficultSession={handleStartDifficultSession}
         />
       )}
 
@@ -543,7 +734,9 @@ export default function App() {
           onUpdateSettings={handleUpdateSettings}
           onOpenScope={() => setShowScopeSheet(true)}
           onImportCards={handleImportCards}
-          onOpenDeckBrowser={(filter = 'ALL') => setDeckBrowserFilter(filter)}
+          onOpenDeckBrowser={(filter = 'ALL') =>
+            setDeckBrowserState({ filter, categoryId: null })
+          }
           onExportBackup={handleExportBackup}
           onRestoreBackup={handleRestoreBackup}
           onResetProgress={handleResetProgress}
@@ -558,22 +751,29 @@ export default function App() {
           cards={visibleCards}
           progressMap={progressMap}
           todayRecord={todayRecord}
+          buriedCardIds={todayBuriedSet}
           settings={settings}
           onUpdateSettings={handleUpdateSettings}
           onClose={() => setShowScopeSheet(false)}
         />
       )}
 
-      {deckBrowserFilter !== null && (
+      {deckBrowserState !== null && (
         <DeckBrowserModal
           cards={allCards}
           hiddenCardIds={hiddenSet}
-          initialFilter={deckBrowserFilter}
+          gymQuestionIds={gymQuestionSet}
+          overriddenCardIds={overriddenSet}
+          initialFilter={deckBrowserState.filter}
+          initialCategory={deckBrowserState.categoryId ?? null}
           speechRate={settings.speechRate}
           onAddCustomCard={handleAddCustomCard}
           onDeleteCustomCard={handleDeleteCustomCard}
           onToggleHideCard={handleToggleHideCard}
-          onClose={() => setDeckBrowserFilter(null)}
+          onToggleGymQuestion={handleToggleGymQuestion}
+          onSaveCardOverride={handleSaveCardOverride}
+          onResetCardOverride={handleResetCardOverride}
+          onClose={() => setDeckBrowserState(null)}
         />
       )}
     </div>

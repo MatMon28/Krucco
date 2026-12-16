@@ -1,35 +1,63 @@
-import React, { useMemo, useState } from 'react';
-import { Eye, EyeOff, Plus, Search, Trash2, Volume2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Eye,
+  EyeOff,
+  MessageCircleQuestion,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { isCommonMagWagCard } from '../domain/commonTerms';
 import { isSpeechSupported, speakGerman } from '../domain/speech';
-import type { Card, Discipline, LevelNumber } from '../domain/types';
+import type { Card, CardOverride, Discipline, LevelNumber } from '../domain/types';
+import { CardEditorModal } from './CardEditorModal';
 
-type BrowserFilter = 'ALL' | 'COMMON' | 'HIDDEN' | Discipline;
+export type BrowserFilter = 'ALL' | 'ASK_GYM' | 'COMMON' | 'HIDDEN' | Discipline;
 
 interface DeckBrowserModalProps {
   cards: Card[];
   hiddenCardIds: Set<string>;
-  initialFilter?: 'ALL' | 'HIDDEN';
+  gymQuestionIds: Set<string>;
+  overriddenCardIds: Set<string>;
+  initialFilter?: BrowserFilter;
+  initialCategory?: string | null;
   speechRate: number;
   onAddCustomCard: (card: Card) => void;
   onDeleteCustomCard: (cardId: string) => void;
   onToggleHideCard: (cardId: string) => void;
+  onToggleGymQuestion: (cardId: string) => void;
+  onSaveCardOverride: (cardId: string, override: CardOverride) => void;
+  onResetCardOverride: (cardId: string) => void;
   onClose: () => void;
 }
+
+const PAGE_SIZE = 80;
 
 export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   cards,
   hiddenCardIds,
+  gymQuestionIds,
+  overriddenCardIds,
   initialFilter = 'ALL',
+  initialCategory = null,
   speechRate,
   onAddCustomCard,
   onDeleteCustomCard,
   onToggleHideCard,
+  onToggleGymQuestion,
+  onSaveCardOverride,
+  onResetCardOverride,
   onClose,
 }) => {
   const [query, setQuery] = useState('');
   const [discFilter, setDiscFilter] = useState<BrowserFilter>(initialFilter);
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(initialCategory);
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingCardId, setEditingCardId] = useState<string | null>(null);
 
   // Add Term form state
   const [english, setEnglish] = useState('');
@@ -43,10 +71,31 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
 
   const speechAvailable = isSpeechSupported();
 
+  // Reset visible pagination when filters change
+  useEffect(() => {
+    setVisibleLimit(PAGE_SIZE);
+  }, [query, discFilter, categoryFilter]);
+
+  const activeCategoryName = useMemo(() => {
+    if (!categoryFilter) return null;
+    const match = cards.find((c) => c.category === categoryFilter);
+    return match ? match.categoryNameEn : categoryFilter;
+  }, [cards, categoryFilter]);
+
+  const editingCard = useMemo(
+    () => (editingCardId ? cards.find((c) => c.id === editingCardId) ?? null : null),
+    [cards, editingCardId]
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return cards.filter((c) => {
-      if (discFilter === 'HIDDEN') {
+      if (categoryFilter && c.category !== categoryFilter) {
+        return false;
+      }
+      if (discFilter === 'ASK_GYM') {
+        if (!gymQuestionIds.has(c.id)) return false;
+      } else if (discFilter === 'HIDDEN') {
         if (!hiddenCardIds.has(c.id)) return false;
       } else if (discFilter === 'COMMON') {
         if (!isCommonMagWagCard(c)) return false;
@@ -59,10 +108,14 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
         c.german.toLowerCase().includes(q) ||
         c.categoryNameEn.toLowerCase().includes(q) ||
         (c.abbrDe && c.abbrDe.toLowerCase().includes(q)) ||
-        (c.abbrEn && c.abbrEn.toLowerCase().includes(q))
+        (c.abbrEn && c.abbrEn.toLowerCase().includes(q)) ||
+        (c.usageDe && c.usageDe.toLowerCase().includes(q))
       );
     });
-  }, [cards, query, discFilter, hiddenCardIds]);
+  }, [cards, query, discFilter, categoryFilter, hiddenCardIds, gymQuestionIds]);
+
+  const displayed = useMemo(() => filtered.slice(0, visibleLimit), [filtered, visibleLimit]);
+  const remainingCount = Math.max(0, filtered.length - displayed.length);
 
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,39 +150,52 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
     setShowAddForm(false);
   };
 
+  const titleText =
+    discFilter === 'ASK_GYM'
+      ? `Ask in the gym (${gymQuestionIds.size})`
+      : activeCategoryName
+        ? `${activeCategoryName} (${filtered.length})`
+        : `Card Browser (${cards.length} terms)`;
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="deck-browser-title"
+      data-testid="deck-browser-modal"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs sm:p-6"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !editingCard) onClose();
+      }}
     >
-      <div className="flex flex-col w-full max-w-3xl max-h-[90vh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
+      <div className="flex flex-col w-full max-w-3xl max-h-[92svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-6 py-4">
-          <div>
+        <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-5 sm:px-6 py-4">
+          <div className="min-w-0">
             <h2
               id="deck-browser-title"
-              className="font-display text-lg font-bold text-[var(--text-primary)]"
+              className="font-display text-lg font-bold text-[var(--text-primary)] truncate"
             >
-              Deck Browser ({cards.length} terms)
+              {titleText}
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Search official MAG, WAG &amp; Body terms or add your own
+              {discFilter === 'ASK_GYM'
+                ? 'Cards flagged to confirm with coaches or teammates in the gym'
+                : 'Browse, edit, flag, or search every card without starting a session'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close deck browser"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            aria-label="Close card browser"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Search & Add Controls */}
-        <div className="border-b border-[var(--border-subtle)] px-6 py-3.5 space-y-3">
+        {/* Search & Filter Controls */}
+        <div className="border-b border-[var(--border-subtle)] px-5 sm:px-6 py-3.5 space-y-3">
           <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
@@ -141,22 +207,23 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search English, German, apparatus, or abbreviation…"
+                placeholder="Search German, English, category, or abbr…"
                 className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] py-2.5 pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] min-h-[44px]"
               />
             </div>
 
             <div className="flex items-center gap-2">
               <label htmlFor="deck-disc-filter" className="sr-only">
-                Filter by discipline
+                Filter cards
               </label>
               <select
                 id="deck-disc-filter"
                 value={discFilter}
                 onChange={(e) => setDiscFilter(e.target.value as BrowserFilter)}
-                className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] min-h-[44px]"
+                className="flex-1 sm:flex-none rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] min-h-[44px]"
               >
-                <option value="ALL">All</option>
+                <option value="ALL">All ({cards.length})</option>
+                <option value="ASK_GYM">Ask in the gym ({gymQuestionIds.size})</option>
                 <option value="COMMON">Common MAG+WAG</option>
                 <option value="MAG">MAG</option>
                 <option value="WAG">WAG</option>
@@ -167,13 +234,28 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAddForm((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] min-h-[44px] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 sm:px-4 py-2.5 text-sm font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] min-h-[44px] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Term</span>
+                <span>Add</span>
               </button>
             </div>
           </div>
+
+          {activeCategoryName && (
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs">
+              <span className="text-[var(--text-secondary)] truncate">
+                Category: <strong className="text-[var(--text-primary)]">{activeCategoryName}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setCategoryFilter(null)}
+                className="font-semibold text-[var(--accent)] hover:underline whitespace-nowrap cursor-pointer"
+              >
+                Show all categories
+              </button>
+            </div>
+          )}
 
           {showAddForm && (
             <form
@@ -280,7 +362,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
               </div>
 
               {formError && (
-                <p role="alert" className="text-xs font-medium text-[#9e2a38] dark:text-[#fca5af]">
+                <p role="alert" className="text-xs font-medium text-[var(--accent)]">
                   {formError}
                 </p>
               )}
@@ -308,77 +390,167 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
         </div>
 
         {/* Term List */}
-        <div className="flex-1 overflow-y-auto px-6 py-2">
-          <p className="py-2 text-xs text-[var(--text-muted)] tabular-nums">
-            Showing {Math.min(filtered.length, 120)} of {filtered.length} matching terms
+        <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-2 pb-safe">
+          <p className="py-2 text-xs text-[var(--text-muted)] tabular-nums" data-testid="browser-count">
+            Showing {displayed.length} of {filtered.length} matching terms
           </p>
-          <ul className="divide-y divide-[var(--border-subtle)]">
-            {filtered.slice(0, 120).map((card) => {
-              const isHidden = hiddenCardIds.has(card.id);
-              return (
-                <li
-                  key={card.id}
-                  className={`flex items-center justify-between gap-3 py-3 ${isHidden ? 'opacity-65' : ''}`}
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {card.categoryNameEn} · {card.discipline === 'Both' ? 'Body & Gym' : card.discipline} · L{card.level}
-                      {card.abbrDe ? ` · ${card.abbrDe}` : ''}
-                      {card.isCustom ? ' · Custom' : ''}
-                      {isHidden ? ' · Hidden' : ''}
-                    </p>
-                    <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
-                      {card.german}
-                    </p>
-                    <p className="text-sm text-[var(--text-secondary)]">{card.english}</p>
-                    {card.usageDe && (
-                      <p className="mt-1 text-xs text-[var(--text-muted)] italic">
-                        “{card.usageDe}”
-                      </p>
-                    )}
-                  </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {speechAvailable && (
-                      <button
-                        type="button"
-                        onClick={() => speakGerman(card.german, speechRate)}
-                        aria-label={`Listen to ${card.german}`}
-                        className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] cursor-pointer"
-                      >
-                        <Volume2 className="w-4 h-4" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onToggleHideCard(card.id)}
-                      aria-label={isHidden ? `Unhide ${card.english}` : `Hide ${card.english}`}
-                      title={isHidden ? 'Restore card to study deck' : 'Hide card from study deck'}
-                      className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                        isHidden
-                          ? 'bg-[var(--bg-subtle)] text-[var(--accent)] hover:bg-[var(--accent-soft)]'
-                          : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                      }`}
+          {filtered.length === 0 ? (
+            <div className="py-12 text-center">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {discFilter === 'ASK_GYM'
+                  ? 'No cards in "Ask in the gym" yet'
+                  : 'No matching cards found'}
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                {discFilter === 'ASK_GYM'
+                  ? 'Tap the question icon during a session or on any card here to flag translations to confirm at training.'
+                  : 'Try clearing your search or switching the filter.'}
+              </p>
+            </div>
+          ) : (
+            <>
+              <ul className="divide-y divide-[var(--border-subtle)]">
+                {displayed.map((card) => {
+                  const isHidden = hiddenCardIds.has(card.id);
+                  const isGymQuestion = gymQuestionIds.has(card.id);
+                  const isEdited = overriddenCardIds.has(card.id);
+                  return (
+                    <li
+                      key={card.id}
+                      className={`flex items-start sm:items-center justify-between gap-2.5 py-3 ${isHidden ? 'opacity-65' : ''}`}
                     >
-                      {isHidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                    </button>
-                    {card.isCustom && (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteCustomCard(card.id)}
-                        aria-label={`Delete custom term ${card.english}`}
-                        className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[#9e2a38] cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs text-[var(--text-muted)]">
+                          {card.categoryNameEn} · {card.discipline === 'Both' ? 'Body & Gym' : card.discipline} · L{card.level}
+                          {card.abbrDe ? ` · ${card.abbrDe}` : ''}
+                          {isGymQuestion ? ' · Ask in gym' : ''}
+                          {isEdited ? ' · Edited' : ''}
+                          {card.isCustom ? ' · Custom' : ''}
+                          {isHidden ? ' · Hidden' : ''}
+                        </p>
+                        <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)]">
+                          {card.german}
+                        </p>
+                        <p className="text-sm text-[var(--text-secondary)]">{card.english}</p>
+                        {card.usageDe && (
+                          <p className="mt-1 text-xs text-[var(--text-muted)] italic">
+                            “{card.usageDe}”
+                          </p>
+                        )}
+                        {card.explanation && (
+                          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                            {card.explanation}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {speechAvailable && (
+                          <button
+                            type="button"
+                            onClick={() => speakGerman(card.german, speechRate)}
+                            aria-label={`Listen to ${card.german}`}
+                            className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] cursor-pointer"
+                          >
+                            <Volume2 className="w-4 h-4" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onToggleGymQuestion(card.id)}
+                          aria-pressed={isGymQuestion}
+                          aria-label={
+                            isGymQuestion
+                              ? `Remove ${card.english} from Ask in the gym`
+                              : `Add ${card.english} to Ask in the gym`
+                          }
+                          title={isGymQuestion ? 'Remove from Ask in the gym' : 'Add to Ask in the gym'}
+                          data-testid={`browser-gym-${card.id}`}
+                          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                            isGymQuestion
+                              ? 'bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)]'
+                              : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <MessageCircleQuestion className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingCardId(card.id)}
+                          aria-label={`Edit ${card.english}`}
+                          title="Edit card"
+                          data-testid={`browser-edit-${card.id}`}
+                          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                            isEdited
+                              ? 'bg-[var(--bg-subtle)] text-[var(--accent)] hover:bg-[var(--accent-soft)]'
+                              : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onToggleHideCard(card.id)}
+                          aria-label={isHidden ? `Unhide ${card.english}` : `Hide ${card.english}`}
+                          title={isHidden ? 'Restore card to study deck' : 'Hide card from study deck'}
+                          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                            isHidden
+                              ? 'bg-[var(--bg-subtle)] text-[var(--accent)] hover:bg-[var(--accent-soft)]'
+                              : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {isHidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                        </button>
+                        {card.isCustom && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteCustomCard(card.id)}
+                            aria-label={`Delete custom term ${card.english}`}
+                            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)] cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {remainingCount > 0 && (
+                <div className="py-4 flex items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
+                    data-testid="browser-load-more-btn"
+                    className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[42px] cursor-pointer"
+                  >
+                    Show more ({remainingCount} remaining)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit(filtered.length)}
+                    className="rounded-xl px-3 py-2.5 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)] min-h-[42px] cursor-pointer"
+                  >
+                    Show all
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
+
+      {editingCard && (
+        <CardEditorModal
+          card={editingCard}
+          hasOverride={overriddenCardIds.has(editingCard.id)}
+          onSave={(override) => onSaveCardOverride(editingCard.id, override)}
+          onResetOverride={() => onResetCardOverride(editingCard.id)}
+          onClose={() => setEditingCardId(null)}
+        />
+      )}
     </div>
   );
 };

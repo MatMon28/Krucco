@@ -1,13 +1,33 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, EyeOff, RotateCcw, Undo2, Volume2, X } from 'lucide-react';
+import {
+  Check,
+  Clock,
+  EyeOff,
+  MessageCircleQuestion,
+  MoreHorizontal,
+  Pencil,
+  RotateCcw,
+  StickyNote,
+  Undo2,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { CardEditorModal } from './CardEditorModal';
 import {
   createInitialProgress,
+  formatIntervalMinutes,
+  getLocalDateKey,
+  isCardLeech,
+  isCardStudied,
   previewRatings,
+  resolveCardDirection,
 } from '../domain/srs';
 import { isSpeechSupported, speakGerman, stopSpeech } from '../domain/speech';
 import type {
   ActiveSessionConfig,
   Card,
+  CardNotesMap,
+  CardOverride,
   CardProgress,
   KruccoSettings,
   Rating,
@@ -30,12 +50,22 @@ export type UndoSnapshot =
       prevQueue: string[];
       prevCompletedCount: number;
       prevRevealed: boolean;
+    }
+  | {
+      kind: 'bury';
+      cardId: string;
+      prevQueue: string[];
+      prevCompletedCount: number;
+      prevRevealed: boolean;
     };
 
 interface FlashcardSessionProps {
   session: ActiveSessionConfig;
   cardsById: Map<string, Card>;
   progressMap: Record<string, CardProgress>;
+  cardNotes: CardNotesMap;
+  gymQuestionIds: Set<string>;
+  overriddenCardIds: Set<string>;
   settings: KruccoSettings;
   onRateSrs: (
     cardId: string,
@@ -56,6 +86,13 @@ interface FlashcardSessionProps {
   }) => void;
   onHideCard: (cardId: string) => void;
   onUnhideCard: (cardId: string) => void;
+  onBuryCard: (cardId: string) => void;
+  onUnburyCard: (cardId: string) => void;
+  onSaveCardNote: (cardId: string, note: string) => void;
+  onToggleGymQuestion: (cardId: string) => void;
+  onSaveCardOverride: (cardId: string, override: CardOverride) => void;
+  onResetCardOverride: (cardId: string) => void;
+  onResetCard: (cardId: string) => void;
   onClose: () => void;
   onRestartSession: (nextSession: ActiveSessionConfig) => void;
 }
@@ -79,11 +116,21 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   session,
   cardsById,
   progressMap,
+  cardNotes,
+  gymQuestionIds,
+  overriddenCardIds,
   settings,
   onRateSrs,
   onUndoSrs,
   onHideCard,
   onUnhideCard,
+  onBuryCard,
+  onUnburyCard,
+  onSaveCardNote,
+  onToggleGymQuestion,
+  onSaveCardOverride,
+  onResetCardOverride,
+  onResetCard,
   onClose,
   onRestartSession,
 }) => {
@@ -93,6 +140,12 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   const [revealed, setRevealed] = useState(false);
   const [speakingTarget, setSpeakingTarget] = useState<'main' | 'usage' | null>(null);
   const [undoStack, setUndoStack] = useState<UndoSnapshot[]>([]);
+
+  // Card Options & Card Editor state
+  const [showOptions, setShowOptions] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [confirmCardReset, setConfirmCardReset] = useState(false);
 
   // Category test tracking
   const [testCorrectIds, setTestCorrectIds] = useState<string[]>([]);
@@ -105,20 +158,39 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     easy: 0,
   });
 
+  const todayKey = useMemo(() => getLocalDateKey(), []);
   const isTestMode = session.mode === 'category-test';
   const currentCardId = queue[0];
   const currentCard = currentCardId ? cardsById.get(currentCardId) : undefined;
   const speechAvailable = isSpeechSupported();
 
+  const rawProgress = currentCardId ? progressMap[currentCardId] : undefined;
   const currentProgress = useMemo(() => {
     if (!currentCardId) return null;
-    return progressMap[currentCardId] || createInitialProgress(currentCardId, settings);
-  }, [currentCardId, progressMap, settings]);
+    return rawProgress || createInitialProgress(currentCardId, settings);
+  }, [currentCardId, rawProgress, settings]);
+
+  const currentPersonalNote = currentCardId ? cardNotes[currentCardId] || '' : '';
+  const currentIsGymQuestion = currentCardId ? gymQuestionIds.has(currentCardId) : false;
+  const currentHasOverride = currentCardId ? overriddenCardIds.has(currentCardId) : false;
+  const currentIsLeech = isCardLeech(rawProgress);
+  const currentIsStudied = isCardStudied(rawProgress);
 
   const ratingPreviews = useMemo(() => {
     if (!currentProgress) return null;
     return previewRatings(currentProgress, settings, Date.now());
   }, [currentProgress, settings]);
+
+  const handleOpenOptions = useCallback(() => {
+    setNoteDraft(currentPersonalNote);
+    setConfirmCardReset(false);
+    setShowOptions(true);
+  }, [currentPersonalNote]);
+
+  const handleCloseOptions = useCallback(() => {
+    setShowOptions(false);
+    setConfirmCardReset(false);
+  }, []);
 
   const handleSpeakMain = useCallback(() => {
     if (!currentCard) return;
@@ -152,6 +224,8 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     if (!currentCardId) return;
     stopSpeech();
     setSpeakingTarget(null);
+    setShowOptions(false);
+    setConfirmCardReset(false);
     onHideCard(currentCardId);
     setUndoStack((prev) => [
       ...prev.slice(-19),
@@ -166,6 +240,40 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     setRevealed(false);
     setQueue((prev) => prev.filter((id) => id !== currentCardId));
   }, [currentCardId, onHideCard, queue, completedCount, revealed]);
+
+  const handleBuryCurrent = useCallback(() => {
+    if (!currentCardId) return;
+    stopSpeech();
+    setSpeakingTarget(null);
+    setShowOptions(false);
+    setConfirmCardReset(false);
+    onBuryCard(currentCardId);
+    setUndoStack((prev) => [
+      ...prev.slice(-19),
+      {
+        kind: 'bury',
+        cardId: currentCardId,
+        prevQueue: queue,
+        prevCompletedCount: completedCount,
+        prevRevealed: revealed,
+      },
+    ]);
+    setRevealed(false);
+    setQueue((prev) => prev.filter((id) => id !== currentCardId));
+  }, [currentCardId, onBuryCard, queue, completedCount, revealed]);
+
+  const handleSaveNote = useCallback(() => {
+    if (!currentCardId) return;
+    onSaveCardNote(currentCardId, noteDraft.trim());
+    setShowOptions(false);
+  }, [currentCardId, noteDraft, onSaveCardNote]);
+
+  const handleConfirmResetCard = useCallback(() => {
+    if (!currentCardId) return;
+    onResetCard(currentCardId);
+    setConfirmCardReset(false);
+    setShowOptions(false);
+  }, [currentCardId, onResetCard]);
 
   const handleSrsAnswer = useCallback(
     (rating: Rating) => {
@@ -225,6 +333,15 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       return;
     }
 
+    if (last.kind === 'bury') {
+      onUnburyCard(last.cardId);
+      setUndoStack((prev) => prev.slice(0, -1));
+      setQueue(last.prevQueue);
+      setCompletedCount(last.prevCompletedCount);
+      setRevealed(last.prevRevealed);
+      return;
+    }
+
     onUndoSrs({
       cardId: last.cardId,
       prevProgress: last.prevProgress,
@@ -241,7 +358,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     setQueue(last.prevQueue);
     setCompletedCount(last.prevCompletedCount);
     setRevealed(true);
-  }, [undoStack, onUndoSrs, onUnhideCard]);
+  }, [undoStack, onUndoSrs, onUnhideCard, onUnburyCard]);
 
   const handleTestAnswer = useCallback(
     (correct: boolean) => {
@@ -264,6 +381,14 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (showEditor) return;
+      if (showOptions) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          handleCloseOptions();
+        }
+        return;
+      }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -320,6 +445,9 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    showEditor,
+    showOptions,
+    handleCloseOptions,
     currentCard,
     revealed,
     isTestMode,
@@ -437,8 +565,9 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     );
   }
 
-  const promptText = settings.direction === 'en-de' ? currentCard.english : currentCard.german;
-  const answerText = settings.direction === 'en-de' ? currentCard.german : currentCard.english;
+  const resolvedDirection = resolveCardDirection(currentCard.id, settings.direction, todayKey);
+  const promptText = resolvedDirection === 'en-de' ? currentCard.english : currentCard.german;
+  const answerText = resolvedDirection === 'en-de' ? currentCard.german : currentCard.english;
   const isSentenceCard = currentCard.kind === 'sentence' || promptText.length > 52 || answerText.length > 52;
   const textScale = isSentenceCard
     ? FONT_SIZE_CLASSES[settings.fontSize].sentence
@@ -457,6 +586,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   const hasUsage = settings.showExamples && Boolean(currentCard.usageDe);
   const explanationText =
     settings.showExamples ? currentCard.explanation || currentCard.notes || null : null;
+  const hasPersonalNote = currentPersonalNote.trim().length > 0;
 
   const srsButtons: Array<{
     rating: Rating;
@@ -468,6 +598,11 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     { rating: 'good', label: 'Good', className: 'rating-btn-good' },
     { rating: 'easy', label: 'Easy', className: 'rating-btn-easy' },
   ];
+
+  const cardIntervalLabel =
+    currentProgress && currentProgress.intervalDays > 0
+      ? formatIntervalMinutes(currentProgress.intervalDays * 1440)
+      : '—';
 
   return (
     <div className="h-[100svh] flex flex-col bg-[var(--bg-canvas)] overflow-hidden">
@@ -507,12 +642,42 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
           )}
           <button
             type="button"
-            onClick={handleHideCurrent}
-            aria-label="Hide this card"
-            title="Hide this card from future study"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+            onClick={() => onToggleGymQuestion(currentCard.id)}
+            aria-pressed={currentIsGymQuestion}
+            aria-label={
+              currentIsGymQuestion
+                ? 'Remove from Ask in the gym folder'
+                : 'Add to Ask in the gym folder'
+            }
+            title={
+              currentIsGymQuestion
+                ? 'In "Ask in the gym" folder (tap to remove)'
+                : 'Add to "Ask in the gym" folder'
+            }
+            data-testid="gym-folder-btn"
+            className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors cursor-pointer ${
+              currentIsGymQuestion
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)]'
+                : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+            }`}
           >
-            <EyeOff className="w-4 h-4" />
+            <MessageCircleQuestion className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenOptions}
+            aria-label="Card options"
+            title="Card options (Edit, Bury, Hide, Note, Info)"
+            data-testid="card-options-btn"
+            className="relative flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            <MoreHorizontal className="w-5 h-5" />
+            {(hasPersonalNote || currentIsLeech || currentHasOverride) && (
+              <span
+                aria-hidden="true"
+                className="absolute top-2.5 right-2.5 h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
+              />
+            )}
           </button>
         </div>
       </header>
@@ -558,7 +723,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                 {promptText}
               </h2>
 
-              {settings.direction === 'de-en' && speechAvailable && (
+              {resolvedDirection === 'de-en' && speechAvailable && (
                 <button
                   type="button"
                   onClick={handleSpeakMain}
@@ -583,7 +748,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                 className="mt-5 flex-1 w-full flex flex-col items-start justify-start pt-5 border-t border-transparent text-left cursor-pointer group"
               >
                 <span className="text-xs text-[var(--text-muted)] opacity-75 group-hover:opacity-100 transition-opacity">
-                  Tap to reveal {settings.direction === 'en-de' ? 'German' : 'English'}
+                  Tap to reveal {resolvedDirection === 'en-de' ? 'German' : 'English'}
                 </span>
               </button>
             ) : (
@@ -597,7 +762,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                     {answerText}
                   </p>
 
-                  {settings.direction === 'en-de' && speechAvailable && (
+                  {resolvedDirection === 'en-de' && speechAvailable && (
                     <button
                       type="button"
                       onClick={handleSpeakMain}
@@ -620,8 +785,8 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                   </p>
                 )}
 
-                {/* Quiet Usage Example & Gym Explanation (when available) */}
-                {(hasUsage || explanationText) && (
+                {/* Quiet Usage Example, Gym Explanation & Personal Mnemonic Note */}
+                {(hasUsage || explanationText || hasPersonalNote) && (
                   <div
                     className="mt-5 pt-4 border-t border-[var(--border-subtle)] space-y-2.5"
                     data-testid="card-context"
@@ -658,6 +823,16 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                     {explanationText && (
                       <p className="text-xs leading-relaxed text-[var(--text-muted)]">
                         {explanationText}
+                      </p>
+                    )}
+
+                    {hasPersonalNote && (
+                      <p
+                        className="flex items-start gap-2 text-xs leading-relaxed text-[var(--text-secondary)]"
+                        data-testid="card-personal-note"
+                      >
+                        <StickyNote className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--accent)]" />
+                        <span>{currentPersonalNote}</span>
                       </p>
                     )}
                   </div>
@@ -729,6 +904,250 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
           </div>
         </div>
       </main>
+
+      {/* Minimal Anki Card Options Bottom Sheet */}
+      {showOptions && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="card-options-title"
+          data-testid="card-options-sheet"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs sm:p-6"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleCloseOptions();
+          }}
+        >
+          <div className="flex flex-col w-full max-w-md max-h-[86svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
+            <div className="sm:hidden pt-3 pb-1 flex justify-center" aria-hidden="true">
+              <div className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-3 border-b border-[var(--border-subtle)]">
+              <div className="min-w-0">
+                <h2
+                  id="card-options-title"
+                  className="font-display text-base font-bold text-[var(--text-primary)]"
+                >
+                  Card Options
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] truncate">
+                  {currentCard.categoryNameEn} · L{currentCard.level}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseOptions}
+                aria-label="Close card options"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 pb-safe">
+              {/* Quick Actions: Edit, Ask in the gym, Bury, Hide */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowOptions(false);
+                    setShowEditor(true);
+                  }}
+                  data-testid="edit-card-btn"
+                  className="flex flex-col items-start gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)] min-h-[64px] cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                    <Pencil className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>Edit card</span>
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {currentHasOverride ? 'Edited · tap to change' : 'Fix translation or example'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleGymQuestion(currentCard.id)}
+                  aria-pressed={currentIsGymQuestion}
+                  className={`flex flex-col items-start gap-1 rounded-2xl border px-3.5 py-3 text-left transition-colors min-h-[64px] cursor-pointer ${
+                    currentIsGymQuestion
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-subtle)]'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                    <MessageCircleQuestion className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>Ask in the gym</span>
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {currentIsGymQuestion ? 'Saved to folder' : 'Confirm at training'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleBuryCurrent}
+                  data-testid="bury-card-btn"
+                  className="flex flex-col items-start gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)] min-h-[64px] cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                    <Clock className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>Bury today</span>
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    Skip until tomorrow
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleHideCurrent}
+                  data-testid="hide-card-btn"
+                  className="flex flex-col items-start gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--bg-subtle)] min-h-[64px] cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                    <EyeOff className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    <span>Hide card</span>
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    Suspend permanently
+                  </span>
+                </button>
+              </div>
+
+              {/* Personal Mnemonic Note */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="card-note-input"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]"
+                >
+                  <StickyNote className="w-3.5 h-3.5" />
+                  <span>Personal note / mnemonic</span>
+                </label>
+                <textarea
+                  id="card-note-input"
+                  rows={2}
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  placeholder="Add a memory cue or coaching note…"
+                  className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] resize-none"
+                />
+                <div className="flex items-center justify-end gap-2">
+                  {hasPersonalNote && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSaveCardNote(currentCard.id, '');
+                        setNoteDraft('');
+                        setShowOptions(false);
+                      }}
+                      className="rounded-xl px-3 py-2 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] min-h-[38px] cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleSaveNote}
+                    data-testid="save-note-btn"
+                    className="rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] min-h-[38px] cursor-pointer"
+                  >
+                    Save note
+                  </button>
+                </div>
+              </div>
+
+              {/* Anki Card Info + Forget / Reset */}
+              {!isTestMode && currentProgress && (
+                <div className="border-t border-[var(--border-subtle)] pt-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--text-muted)]">
+                      Card info
+                    </span>
+                    {currentIsLeech && (
+                      <span className="text-[11px] font-semibold text-[#9e2a38] dark:text-[#fca5af]">
+                        Leech ({currentProgress.lapses} lapses)
+                      </span>
+                    )}
+                  </div>
+
+                  <dl className="grid grid-cols-4 gap-2 text-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                    <div>
+                      <dt className="text-[10px] text-[var(--text-muted)]">State</dt>
+                      <dd className="mt-0.5 text-xs font-semibold capitalize text-[var(--text-primary)]">
+                        {currentProgress.state}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] text-[var(--text-muted)]">Ease</dt>
+                      <dd className="mt-0.5 font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                        {Math.round(currentProgress.easeFactor * 100)}%
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] text-[var(--text-muted)]">Interval</dt>
+                      <dd className="mt-0.5 font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                        {cardIntervalLabel}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] text-[var(--text-muted)]">Reps · Lapses</dt>
+                      <dd className="mt-0.5 font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                        {currentProgress.reps} · {currentProgress.lapses}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {currentIsStudied && (
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span className="text-xs text-[var(--text-muted)]">
+                        Reset this card back to New
+                      </span>
+                      {!confirmCardReset ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCardReset(true)}
+                          className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[36px] cursor-pointer"
+                        >
+                          Reset card
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCardReset(false)}
+                            className="rounded-xl px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] min-h-[36px] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleConfirmResetCard}
+                            className="rounded-xl px-3 py-1.5 text-xs font-semibold rating-btn-again border min-h-[36px] cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Current Card Modal */}
+      {showEditor && (
+        <CardEditorModal
+          card={currentCard}
+          hasOverride={currentHasOverride}
+          onSave={(override) => onSaveCardOverride(currentCard.id, override)}
+          onResetOverride={() => onResetCardOverride(currentCard.id)}
+          onClose={() => setShowEditor(false)}
+        />
+      )}
     </div>
   );
 };

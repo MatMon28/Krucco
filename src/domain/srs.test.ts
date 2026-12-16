@@ -8,10 +8,14 @@ import {
   createInitialProgress,
   formatIntervalMinutes,
   formatStepsString,
+  getDifficultCardIds,
   getLocalDateKey,
+  getNext7DaysForecast,
+  isCardLeech,
   isCardStudied,
   parseStepsString,
   previewRatings,
+  resolveCardDirection,
   scheduleCard,
   simulateRepetitionGrowth,
 } from './srs';
@@ -299,4 +303,131 @@ test('isCardStudied distinguishes unseen cards from studied cards', () => {
 
   const afterReview = scheduleCard(unseen, 'again', DEFAULT_SETTINGS, 1_700_000_000_000).next;
   assert.equal(isCardStudied(afterReview), true);
+});
+
+test('resolveCardDirection handles en-de, de-en, and deterministic mixed mode', () => {
+  assert.equal(resolveCardDirection('mag-001', 'en-de', '2026-12-15'), 'en-de');
+  assert.equal(resolveCardDirection('mag-001', 'de-en', '2026-12-15'), 'de-en');
+
+  const d1 = resolveCardDirection('mag-001', 'mixed', '2026-12-15');
+  const d2 = resolveCardDirection('mag-001', 'mixed', '2026-12-15');
+  assert.equal(d1, d2);
+
+  // Across 20 distinct IDs, mixed mode produces both en-de and de-en
+  const results = new Set(
+    Array.from({ length: 20 }, (_, i) => resolveCardDirection(`card-${i}`, 'mixed', '2026-12-15'))
+  );
+  assert.equal(results.has('en-de'), true);
+  assert.equal(results.has('de-en'), true);
+});
+
+test('buildStudyQueue excludes buriedCardIds and getNext7DaysForecast buckets upcoming reviews', () => {
+  const now = new Date('2026-12-15T14:00:00').getTime();
+  const makeCard = (id: string): Card => ({
+    id,
+    discipline: 'MAG',
+    level: 1,
+    category: 'floor',
+    categoryNameEn: 'Floor',
+    categoryNameDe: 'Boden',
+    english: `term ${id}`,
+    german: `Begriff ${id}`,
+    abbrDe: null,
+    abbrEn: null,
+  });
+
+  const cards = [makeCard('c1'), makeCard('c2'), makeCard('c3'), makeCard('c4')];
+
+  const queue = buildStudyQueue(
+    cards,
+    {},
+    DEFAULT_SETTINGS,
+    { reviewed: 0, newLearned: 0, passed: 0 },
+    now,
+    { buriedCardIds: new Set(['c1', 'c3']) }
+  );
+  assert.deepEqual(queue.orderedIds, ['c2', 'c4']);
+
+  const progressMap = {
+    c1: {
+      ...createInitialProgress('c1', DEFAULT_SETTINGS),
+      state: 'review' as const,
+      reps: 3,
+      dueAt: now - DAY_MS, // overdue -> Today bucket (index 0)
+      lastReviewedAt: now - 2 * DAY_MS,
+    },
+    c2: {
+      ...createInitialProgress('c2', DEFAULT_SETTINGS),
+      state: 'review' as const,
+      reps: 2,
+      dueAt: now + 2 * DAY_MS, // 2 days from today -> index 2
+      lastReviewedAt: now - DAY_MS,
+    },
+    c3: {
+      ...createInitialProgress('c3', DEFAULT_SETTINGS),
+      state: 'review' as const,
+      reps: 5,
+      dueAt: now + 10 * DAY_MS, // outside 7-day window
+      lastReviewedAt: now - DAY_MS,
+    },
+  };
+
+  const forecast = getNext7DaysForecast(cards, progressMap, now);
+  assert.equal(forecast.length, 7);
+  assert.equal(forecast[0].dayLabel, 'Today');
+  assert.equal(forecast[0].dueCount, 1);
+  assert.equal(forecast[2].dueCount, 1);
+  assert.equal(
+    forecast.reduce((sum, d) => sum + d.dueCount, 0),
+    2
+  );
+});
+
+test('isCardLeech and getDifficultCardIds prioritize lapsed and low-ease cards', () => {
+  const now = 1_700_000_000_000;
+  const cards: Card[] = ['easy', 'lowEase', 'leech'].map((id) => ({
+    id,
+    discipline: 'MAG',
+    level: 1,
+    category: 'floor',
+    categoryNameEn: 'Floor',
+    categoryNameDe: 'Boden',
+    english: id,
+    german: id,
+    abbrDe: null,
+    abbrEn: null,
+  }));
+
+  const progressMap = {
+    easy: {
+      ...createInitialProgress('easy', DEFAULT_SETTINGS),
+      state: 'review' as const,
+      reps: 4,
+      lapses: 0,
+      easeFactor: 2.5,
+      lastReviewedAt: now,
+    },
+    lowEase: {
+      ...createInitialProgress('lowEase', DEFAULT_SETTINGS),
+      state: 'review' as const,
+      reps: 4,
+      lapses: 1,
+      easeFactor: 1.85,
+      lastReviewedAt: now,
+    },
+    leech: {
+      ...createInitialProgress('leech', DEFAULT_SETTINGS),
+      state: 'relearning' as const,
+      reps: 5,
+      lapses: 4,
+      easeFactor: 1.7,
+      lastReviewedAt: now,
+    },
+  };
+
+  assert.equal(isCardLeech(progressMap.easy), false);
+  assert.equal(isCardLeech(progressMap.lowEase), false);
+  assert.equal(isCardLeech(progressMap.leech), true);
+
+  assert.deepEqual(getDifficultCardIds(cards, progressMap), ['leech', 'lowEase']);
 });

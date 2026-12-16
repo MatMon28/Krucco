@@ -63,7 +63,23 @@ export type ColorMode = 'light' | 'dark' | 'system';
 export type AccentPreset = 'rose' | 'coral' | 'crimson' | 'cobalt';
 export type FontSizePreset = 'compact' | 'standard' | 'large';
 export type NewCardOrder = 'level' | 'category' | 'random';
-export type StudyDirection = 'en-de' | 'de-en';
+export type StudyDirection = 'en-de' | 'de-en' | 'mixed';
+export type BuriedCardsMap = Record<string, string>;
+export type CardNotesMap = Record<string, string>;
+
+export interface CardOverride {
+  english?: string;
+  german?: string;
+  discipline?: Discipline;
+  level?: LevelNumber;
+  abbrDe?: string | null;
+  abbrEn?: string | null;
+  usageDe?: string | null;
+  usageEn?: string | null;
+  explanation?: string | null;
+}
+
+export type CardOverridesMap = Record<string, CardOverride>;
 
 export interface KruccoSettings {
   // Appearance
@@ -116,6 +132,9 @@ export interface BackupPayload {
   dailyStats: DailyStatsMap;
   customCards: Card[];
   hiddenCardIds?: string[];
+  cardNotes?: CardNotesMap;
+  gymQuestionCardIds?: string[];
+  cardOverrides?: CardOverridesMap;
 }
 
 export type AppTab = 'learn' | 'categories' | 'progress' | 'settings';

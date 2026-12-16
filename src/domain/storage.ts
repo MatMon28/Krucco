@@ -1,5 +1,15 @@
-import { DEFAULT_SETTINGS } from './srs';
-import type { BackupPayload, Card, CardProgress, DailyStatsMap, KruccoSettings } from './types';
+import { DEFAULT_SETTINGS, getLocalDateKey } from './srs';
+import type {
+  BackupPayload,
+  BuriedCardsMap,
+  Card,
+  CardNotesMap,
+  CardOverride,
+  CardOverridesMap,
+  CardProgress,
+  DailyStatsMap,
+  KruccoSettings,
+} from './types';
 
 const KEYS = {
   settings: 'krucco_settings_v1',
@@ -7,6 +17,10 @@ const KEYS = {
   dailyStats: 'krucco_daily_stats_v1',
   customCards: 'krucco_custom_cards_v1',
   hiddenCards: 'krucco_hidden_cards_v1',
+  buriedCards: 'krucco_buried_cards_v1',
+  cardNotes: 'krucco_card_notes_v1',
+  gymQuestions: 'krucco_gym_questions_v1',
+  cardOverrides: 'krucco_card_overrides_v1',
 };
 
 function safeRead<T>(key: string, fallback: T): T {
@@ -100,12 +114,91 @@ export function saveHiddenCardIds(ids: string[]): void {
   safeWrite(KEYS.hiddenCards, ids);
 }
 
+export function loadBuriedCards(todayKey: string = getLocalDateKey()): BuriedCardsMap {
+  const raw = safeRead<BuriedCardsMap>(KEYS.buriedCards, {});
+  if (!raw || typeof raw !== 'object') return {};
+  const activeToday: BuriedCardsMap = {};
+  for (const [cardId, buriedDate] of Object.entries(raw)) {
+    if (typeof buriedDate === 'string' && buriedDate === todayKey) {
+      activeToday[cardId] = buriedDate;
+    }
+  }
+  return activeToday;
+}
+
+export function saveBuriedCards(buried: BuriedCardsMap): void {
+  safeWrite(KEYS.buriedCards, buried);
+}
+
+export function loadCardNotes(): CardNotesMap {
+  const raw = safeRead<CardNotesMap>(KEYS.cardNotes, {});
+  if (!raw || typeof raw !== 'object') return {};
+  const clean: CardNotesMap = {};
+  for (const [cardId, note] of Object.entries(raw)) {
+    if (typeof note === 'string' && note.trim().length > 0) {
+      clean[cardId] = note;
+    }
+  }
+  return clean;
+}
+
+export function saveCardNotes(notes: CardNotesMap): void {
+  safeWrite(KEYS.cardNotes, notes);
+}
+
+export function loadGymQuestionCardIds(): string[] {
+  const ids = safeRead<string[]>(KEYS.gymQuestions, []);
+  return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
+}
+
+export function saveGymQuestionCardIds(ids: string[]): void {
+  safeWrite(KEYS.gymQuestions, ids);
+}
+
+function sanitizeCardOverrides(raw: unknown): CardOverridesMap {
+  if (!raw || typeof raw !== 'object') return {};
+  const clean: CardOverridesMap = {};
+  for (const [cardId, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!value || typeof value !== 'object') continue;
+    const rec = value as Record<string, unknown>;
+    const ov: CardOverride = {};
+    if (typeof rec.english === 'string' && rec.english.trim()) ov.english = rec.english.trim();
+    if (typeof rec.german === 'string' && rec.german.trim()) ov.german = rec.german.trim();
+    if (rec.discipline === 'MAG' || rec.discipline === 'WAG' || rec.discipline === 'Both') {
+      ov.discipline = rec.discipline;
+    }
+    if (rec.level === 1 || rec.level === 2 || rec.level === 3 || rec.level === 4) {
+      ov.level = rec.level;
+    }
+    if (rec.abbrDe === null || typeof rec.abbrDe === 'string') ov.abbrDe = rec.abbrDe;
+    if (rec.abbrEn === null || typeof rec.abbrEn === 'string') ov.abbrEn = rec.abbrEn;
+    if (rec.usageDe === null || typeof rec.usageDe === 'string') ov.usageDe = rec.usageDe;
+    if (rec.usageEn === null || typeof rec.usageEn === 'string') ov.usageEn = rec.usageEn;
+    if (rec.explanation === null || typeof rec.explanation === 'string') ov.explanation = rec.explanation;
+    if (Object.keys(ov).length > 0) {
+      clean[cardId] = ov;
+    }
+  }
+  return clean;
+}
+
+export function loadCardOverrides(): CardOverridesMap {
+  return sanitizeCardOverrides(safeRead<unknown>(KEYS.cardOverrides, {}));
+}
+
+export function saveCardOverrides(overrides: CardOverridesMap): void {
+  safeWrite(KEYS.cardOverrides, overrides);
+}
+
 export function createBackupPayload(
   settings: KruccoSettings,
   progress: Record<string, CardProgress>,
   dailyStats: DailyStatsMap,
   customCards: Card[],
-  hiddenCardIds: string[] = []
+  hiddenCardIds: string[] = [],
+  cardNotes: CardNotesMap = {},
+  gymQuestionCardIds: string[] = [],
+  cardOverrides: CardOverridesMap = {}
 ): BackupPayload {
   return {
     version: 1,
@@ -116,6 +209,9 @@ export function createBackupPayload(
     dailyStats,
     customCards,
     hiddenCardIds,
+    cardNotes,
+    gymQuestionCardIds,
+    cardOverrides,
   };
 }
 
@@ -131,6 +227,14 @@ export function parseBackupPayload(rawText: string): {
         error: 'This file is not a valid Krucco backup (.json).',
       };
     }
+    const parsedNotes: CardNotesMap = {};
+    if (data.cardNotes && typeof data.cardNotes === 'object') {
+      for (const [k, v] of Object.entries(data.cardNotes)) {
+        if (typeof v === 'string' && v.trim().length > 0) {
+          parsedNotes[k] = v;
+        }
+      }
+    }
     return {
       payload: {
         version: 1,
@@ -143,6 +247,11 @@ export function parseBackupPayload(rawText: string): {
         hiddenCardIds: Array.isArray(data.hiddenCardIds)
           ? data.hiddenCardIds.filter((id: unknown) => typeof id === 'string')
           : [],
+        cardNotes: parsedNotes,
+        gymQuestionCardIds: Array.isArray(data.gymQuestionCardIds)
+          ? data.gymQuestionCardIds.filter((id: unknown) => typeof id === 'string')
+          : [],
+        cardOverrides: sanitizeCardOverrides(data.cardOverrides),
       },
       error: null,
     };

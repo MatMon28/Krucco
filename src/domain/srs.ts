@@ -7,6 +7,7 @@ import type {
   DayRecord,
   KruccoSettings,
   Rating,
+  StudyDirection,
 } from './types';
 
 export const MINUTE_MS = 60 * 1000;
@@ -648,12 +649,19 @@ export function buildStudyQueue(
   settings: KruccoSettings,
   todayRecord: DayRecord,
   nowMs: number,
-  options?: { ignoreScope?: boolean; ignoreLimits?: boolean; hiddenCardIds?: Set<string> }
+  options?: {
+    ignoreScope?: boolean;
+    ignoreLimits?: boolean;
+    hiddenCardIds?: Set<string>;
+    buriedCardIds?: Set<string>;
+  }
 ): StudyQueueSummary {
   const hiddenSet = options?.hiddenCardIds;
-  const visibleCards = hiddenSet && hiddenSet.size > 0
-    ? cards.filter((c) => !hiddenSet.has(c.id))
-    : cards;
+  const buriedSet = options?.buriedCardIds;
+  const visibleCards =
+    (hiddenSet && hiddenSet.size > 0) || (buriedSet && buriedSet.size > 0)
+      ? cards.filter((c) => !hiddenSet?.has(c.id) && !buriedSet?.has(c.id))
+      : cards;
 
   const activeCards = options?.ignoreScope
     ? visibleCards
@@ -737,4 +745,100 @@ export function isCardMastered(progress: CardProgress | undefined): boolean {
 export function isCardLearning(progress: CardProgress | undefined): boolean {
   if (!progress || progress.state === 'new') return false;
   return !isCardMastered(progress);
+}
+
+/**
+ * Resolves the concrete prompt direction for a card. When 'mixed' is active,
+ * uses a deterministic hash of (dateKey, cardId) so recognition (DE→EN) and
+ * recall (EN→DE) alternate evenly without flipping mid-reveal.
+ */
+export function resolveCardDirection(
+  cardId: string,
+  direction: StudyDirection,
+  dateKey: string
+): 'en-de' | 'de-en' {
+  if (direction === 'en-de' || direction === 'de-en') return direction;
+  const key = `${dateKey}:${cardId}`;
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) & 1) === 0 ? 'en-de' : 'de-en';
+}
+
+export function isCardLeech(progress: CardProgress | undefined): boolean {
+  return !!progress && progress.lapses >= 4;
+}
+
+/**
+ * Returns studied cards that have lapsed repeatedly or dropped to a low ease factor,
+ * ordered hardest-first for focused Anki-style leech/difficult drills.
+ */
+export function getDifficultCardIds(
+  cards: Card[],
+  progressMap: Record<string, CardProgress>
+): string[] {
+  const difficult: Array<{ id: string; lapses: number; easeFactor: number }> = [];
+  for (const c of cards) {
+    const p = progressMap[c.id];
+    if (!p || !isCardStudied(p)) continue;
+    if (p.lapses >= 2 || p.easeFactor <= 1.9) {
+      difficult.push({ id: c.id, lapses: p.lapses, easeFactor: p.easeFactor });
+    }
+  }
+  difficult.sort(
+    (a, b) => b.lapses - a.lapses || a.easeFactor - b.easeFactor || a.id.localeCompare(b.id)
+  );
+  return difficult.map((d) => d.id);
+}
+
+export interface ForecastBarPoint {
+  dateKey: string;
+  dayLabel: string;
+  dueCount: number;
+  isToday: boolean;
+}
+
+/**
+ * Computes an Anki-style 7-day upcoming review workload forecast starting today.
+ * Overdue cards are grouped into Today's bucket.
+ */
+export function getNext7DaysForecast(
+  cards: Card[],
+  progressMap: Record<string, CardProgress>,
+  nowMs: number = Date.now()
+): ForecastBarPoint[] {
+  const startOfToday = new Date(nowMs);
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfTodayMs = startOfToday.getTime();
+  const weekdayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  const buckets: ForecastBarPoint[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(startOfTodayMs + i * DAY_MS);
+    buckets.push({
+      dateKey: getLocalDateKey(d.getTime()),
+      dayLabel: i === 0 ? 'Today' : weekdayShort[d.getDay()],
+      dueCount: 0,
+      isToday: i === 0,
+    });
+  }
+
+  const endOfWindowMs = startOfTodayMs + 7 * DAY_MS;
+  for (const card of cards) {
+    const p = progressMap[card.id];
+    if (!p || p.state === 'new') continue;
+    if (p.dueAt >= endOfWindowMs) continue;
+    if (p.dueAt < startOfTodayMs + DAY_MS) {
+      buckets[0].dueCount += 1;
+    } else {
+      const dayOffset = Math.floor((p.dueAt - startOfTodayMs) / DAY_MS);
+      if (dayOffset >= 1 && dayOffset < 7) {
+        buckets[dayOffset].dueCount += 1;
+      }
+    }
+  }
+
+  return buckets;
 }
