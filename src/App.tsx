@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoriesView } from './components/CategoriesView';
 import { DeckBrowserModal, type BrowserFilter } from './components/DeckBrowserModal';
 import { FlashcardSession } from './components/FlashcardSession';
@@ -18,7 +18,7 @@ import {
   type BackupMergeSummary,
 } from './domain/syncBackup';
 import {
-  getDayUniqueCardCount,
+  computeTodayProgressSummary,
   recordReviewInDailyStats,
   undoReviewInDailyStats,
 } from './domain/analytics';
@@ -159,9 +159,70 @@ export default function App() {
   );
   const handleCloseDeckBrowser = useCallback(() => setDeckBrowserState(null), []);
 
+  const activeSessionHistoryIdRef = useRef<number | null>(null);
+  const historySeqRef = useRef(0);
+
   const launchSession = useCallback((config: ActiveSessionConfig) => {
+    if (activeSessionHistoryIdRef.current === null) {
+      const nextId = ++historySeqRef.current;
+      activeSessionHistoryIdRef.current = nextId;
+      try {
+        const currentState =
+          window.history.state && typeof window.history.state === 'object'
+            ? (window.history.state as Record<string, unknown>)
+            : {};
+        const nextState = { ...currentState, kruccoSessionId: nextId };
+        if (typeof currentState.kruccoSessionId === 'number') {
+          window.history.replaceState(nextState, '', window.location.href);
+        } else {
+          window.history.pushState(nextState, '', window.location.href);
+        }
+      } catch {
+        // Ignore History API restrictions in sandboxed environments
+      }
+    }
     setSessionNonce((n) => n + 1);
     setActiveSession(config);
+  }, []);
+
+  const handleCloseSession = useCallback(() => {
+    const activeId = activeSessionHistoryIdRef.current;
+    activeSessionHistoryIdRef.current = null;
+    setClockTick(Date.now());
+    setActiveSession(null);
+    if (activeId !== null) {
+      try {
+        const currentState = window.history.state as { kruccoSessionId?: number } | null;
+        if (currentState?.kruccoSessionId === activeId) {
+          window.history.back();
+        }
+      } catch {
+        // Ignore History API restrictions
+      }
+    }
+  }, []);
+
+  // Intercept mobile back button / edge-swipe back gesture during a running session
+  // so it returns cleanly to the app home page instead of exiting the PWA
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const activeId = activeSessionHistoryIdRef.current;
+      if (activeId === null) return;
+      const stateId =
+        (event.state as { kruccoSessionId?: number } | null)?.kruccoSessionId ?? null;
+      if (stateId === activeId) return;
+
+      activeSessionHistoryIdRef.current = null;
+      setClockTick(Date.now());
+      setActiveSession(null);
+      setShowScopeSheet(false);
+      setShowQuickAdd(false);
+      setDeckBrowserState(null);
+      setActiveTab('learn');
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   // Keep today's date key, streak, buried cards, and due learning cards fresh when returning to the PWA
@@ -288,10 +349,6 @@ export default function App() {
   const nowMs = clockTick;
   const todayKey = getLocalDateKey(nowMs);
   const todayRecord = useMemo(() => getTodayRecord(dailyStats, nowMs), [dailyStats, nowMs]);
-  const todayCardsStudied = useMemo(
-    () => getDayUniqueCardCount(todayKey, dailyStats, progressMap),
-    [todayKey, dailyStats, progressMap]
-  );
   const streak = useMemo(() => computeStreak(dailyStats, nowMs), [dailyStats, nowMs]);
 
   const todayBuriedSet = useMemo(() => {
@@ -308,6 +365,17 @@ export default function App() {
         buriedCardIds: todayBuriedSet,
       }),
     [visibleCards, progressMap, settings, todayRecord, nowMs, todayBuriedSet]
+  );
+
+  const todayProgress = useMemo(
+    () =>
+      computeTodayProgressSummary({
+        todayKey,
+        dailyStats,
+        progressMap,
+        queueOrderedIds: studyQueue.orderedIds,
+      }),
+    [todayKey, dailyStats, progressMap, studyQueue.orderedIds]
   );
 
   const { masteredCount, learningCount } = useMemo(() => {
@@ -885,10 +953,7 @@ export default function App() {
           onResetCardOverride={handleResetCardOverride}
           onResetCard={handleResetSingleCard}
           onToggleTypeAnswer={handleToggleTypeAnswer}
-          onClose={() => {
-            setClockTick(Date.now());
-            setActiveSession(null);
-          }}
+          onClose={handleCloseSession}
           onRestartSession={launchSession}
         />
         <OfflineIndicator />
@@ -919,9 +984,9 @@ export default function App() {
       >
         <div hidden={activeTab !== 'learn'}>
           <LearnHome
-            todayCardsStudied={todayCardsStudied}
+            todayCardsStudied={todayProgress.completedToday}
             todayReviewsCount={todayRecord.reviewed}
-            dailyGoal={settings.dailyGoal}
+            todayTarget={todayProgress.totalToday}
             streak={streak}
             masteredCount={masteredCount}
             learningCount={learningCount}
@@ -962,6 +1027,9 @@ export default function App() {
               progressMap={progressMap}
               dailyStats={dailyStats}
               dailyGoal={settings.dailyGoal}
+              todayCompletedCount={todayProgress.completedToday}
+              todayTargetCount={todayProgress.totalToday}
+              todayInProgressCount={todayProgress.inProgressToday}
               nowMs={nowMs}
               onStartDifficultSession={handleStartDifficultSession}
             />

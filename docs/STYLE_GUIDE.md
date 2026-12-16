@@ -10,8 +10,8 @@ All surfaces, borders, text, and accents are driven by CSS custom properties syn
 
 | Token | Light Mode (Chalk) | Dark Mode (Warm Charcoal) | Usage |
 | --- | --- | --- | --- |
-| `--bg-canvas` | `#FAF8F8` | `#141316` | Page canvas |
-| `--bg-surface` | `#FFFFFF` | `#1D1B20` | Primary cards, bottom nav, sheets |
+| `--bg-canvas` | `#FAF8F8` | `#141316` | Page canvas & mobile bottom nav |
+| `--bg-surface` | `#FFFFFF` | `#1D1B20` | Primary cards, sheets |
 | `--bg-subtle` | `#F4ECEC` | `#26232A` | Segmented control tracks, hover tints |
 | `--border-subtle` | `#EBE2E3` | `#2F2B34` | Hairline card borders & row dividers |
 | `--border-strong` | `#D8CBCD` | `#423D48` | Inputs & secondary outlined buttons |

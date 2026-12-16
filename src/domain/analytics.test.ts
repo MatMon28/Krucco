@@ -4,6 +4,7 @@ import {
   computeDeckHealth,
   computeLongestStreak,
   computePeriodAnalytics,
+  computeTodayProgressSummary,
   getDayUniqueCardCount,
   recordReviewInDailyStats,
   resolveDateRange,
@@ -226,3 +227,56 @@ test('computeLongestStreak and computeDeckHealth summarize historical consistenc
   assert.equal(health.allTimeReviews, 37);
   assert.equal(health.earliestDateKey, '2026-12-01');
 });
+
+test('computeTodayProgressSummary excludes still-due learning cards from completed count so done + remaining === total', () => {
+  const todayKey = '2026-12-16';
+  const fifteenIds = Array.from({ length: 15 }, (_, i) => `card-${i + 1}`);
+  const stats: DailyStatsMap = {
+    [todayKey]: {
+      reviewed: 24,
+      passed: 18,
+      newLearned: 15,
+      studiedCardIds: fifteenIds,
+    },
+  };
+
+  // User saw all 15 new cards; 12 graduated and 3 are still due in learning
+  const stillLearning = ['card-13', 'card-14', 'card-15'];
+  const partial = computeTodayProgressSummary({
+    todayKey,
+    dailyStats: stats,
+    progressMap: {},
+    queueOrderedIds: stillLearning,
+  });
+  assert.equal(partial.completedToday, 12);
+  assert.equal(partial.inProgressToday, 3);
+  assert.equal(partial.remainingToday, 3);
+  assert.equal(partial.totalToday, 15);
+  assert.equal(partial.completedToday + partial.remainingToday, partial.totalToday);
+
+  // Once those 3 remaining learning cards are memorized, queue is empty -> 15 of 15
+  const done = computeTodayProgressSummary({
+    todayKey,
+    dailyStats: stats,
+    progressMap: {},
+    queueOrderedIds: [],
+  });
+  assert.equal(done.completedToday, 15);
+  assert.equal(done.inProgressToday, 0);
+  assert.equal(done.remainingToday, 0);
+  assert.equal(done.totalToday, 15);
+
+  // Mid-session with 15 completed + 3 still due from previous days = 18 total
+  const mixed = computeTodayProgressSummary({
+    todayKey,
+    dailyStats: stats,
+    progressMap: {},
+    queueOrderedIds: ['old-1', 'old-2', 'old-3'],
+  });
+  assert.equal(mixed.completedToday, 15);
+  assert.equal(mixed.inProgressToday, 0);
+  assert.equal(mixed.remainingToday, 3);
+  assert.equal(mixed.totalToday, 18);
+  assert.equal(mixed.completedToday + mixed.remainingToday, mixed.totalToday);
+});
+

@@ -4,7 +4,7 @@ All UI components live in `src/components/`. Every interactive element uses nati
 
 ## `Navigation.tsx`
 - **`DesktopTopBar`**: Sticky desktop header (`hidden md:block`, `h-16`) with brand wordmark, 4 nav tabs (`Learn`, `Categories`, `Progress`, `Settings` — `Categories` shows a rose badge dot whenever `inboxCount > 0`; clicking the active tab smoothly scrolls to the top), and `Start Session` CTA (outlined on `learn` tab to avoid competing with the hero CTA).
-- **`MobileBottomNav`**: Fixed 4-tab bottom bar (`md:hidden`, `h-16` + `.pb-safe`) for thumb navigation with a sliding top accent bar driven directly by `src/utils/pagePosition.ts` (zero React re-renders during horizontal drags), tactile haptics on tab switches, tap-active-tab smooth scroll-to-top, and a subtle rose indicator dot on `Categories` when unsorted words sit in `Inbox`.
+- **`MobileBottomNav`**: Fixed 4-tab bottom bar (`md:hidden`, `h-16` + `.pb-safe`, solid `bg-[var(--bg-canvas)]` matching the page background) for thumb navigation with a sliding top accent bar driven directly by `src/utils/pagePosition.ts` (zero React re-renders during horizontal drags), tactile haptics on tab switches, tap-active-tab smooth scroll-to-top, and a subtle rose indicator dot on `Categories` when unsorted words sit in `Inbox`.
 - **`OfflineIndicator`**: Quiet floating status toast shown only when `navigator.onLine === false`.
 
 ## `PageSwiper.tsx`
@@ -12,10 +12,10 @@ All UI components live in `src/components/`. Every interactive element uses nati
 
 ## `LearnHome.tsx`
 - **Purpose**: Minimal single-focal-point home screen.
-- **Mobile**: Renders an accent-tinted **Inbox reminder** banner above the hero whenever unsorted words exist (`inboxCount > 0`), the `Krucco` wordmark, SVG daily progress ring (`todayCardsStudied of dailyGoal` labeled `cards today`, plus a quiet `{todayReviewsCount} reviews` line whenever cards were repeated), quiet queue summary (`due · new · streak`), full-width **Start Session** (or **Practice Extra Cards**) CTA, and a paired **Study Scope** + **+ Word** quick-add action row directly beneath.
+- **Mobile**: Renders an accent-tinted **Inbox reminder** banner above the hero whenever unsorted words exist (`inboxCount > 0`), the `Krucco` wordmark, SVG daily progress ring (`completedToday of totalToday` labeled `cards today`, where cards still due in learning are excluded from `completedToday` so `completed + due + new === totalToday`, plus a quiet `{todayReviewsCount} reviews` line whenever cards were repeated), quiet queue summary (`due · new · streak`), full-width **Start Session** (or **Practice Extra Cards**) CTA, and a paired **Study Scope** + **+ Word** quick-add action row directly beneath.
 - **Tap-to-Start Hero**: The entire upper hero region above **Start Session** (`[data-testid="hero-start-trigger"]`, including wordmark, ring, queue summary, and surrounding top area) is a full-width accessible `<button>` that starts the session on tap.
-- **Desktop (`md:`)**: Adds a supporting `Study Overview` aside card (today's unique cards & reviews, streak, mastered count, in-progress count, active scope count, and quick links).
-- **Key Props**: `inboxCount`, `todayCardsStudied`, `todayReviewsCount`, `queue`, `settings`, `isDeckLoading`, `onStartSession`, `onPracticeAhead`, `onOpenScope`, `onOpenQuickAdd`, `onOpenInbox`, `onNavigate`. On first-ever cold opens, renders immediately with a quiet loading button state instead of blocking behind a full-screen splash.
+- **Desktop (`md:`)**: Adds a supporting `Study Overview` aside card (today's completed cards & reviews, streak, mastered count, in-progress count, active scope count, and quick links).
+- **Key Props**: `inboxCount`, `todayCardsStudied`, `todayReviewsCount`, `todayTarget`, `queue`, `settings`, `isDeckLoading`, `onStartSession`, `onPracticeAhead`, `onOpenScope`, `onOpenQuickAdd`, `onOpenInbox`, `onNavigate`. On first-ever cold opens, renders immediately with a quiet loading button state instead of blocking behind a full-screen splash.
 
 ## `QuickAddWordModal.tsx`
 - **Purpose**: Fast phone-first bottom sheet / desktop modal launched right from `LearnHome` (`+ Word`) to capture a new German/English word in seconds. Supports swipe-down-to-dismiss on mobile via `useSheetSwipeDismiss`.
@@ -31,7 +31,7 @@ All UI components live in `src/components/`. Every interactive element uses nati
   - Sticky footer CTA showing live ready count & total matching terms (excluding hidden and today-buried cards).
 
 ## `FlashcardSession.tsx`
-- **Purpose**: Full-viewport (`h-[100svh]`) distraction-free SRS study and test runner.
+- **Purpose**: Full-viewport (`h-[100dvh]`) distraction-free SRS study and test runner. Launching a session pushes a browser history entry (`kruccoSessionId`) and guards the 20px screen edge zone so mobile back button / edge-swipe back gestures return cleanly to the Learn Home page instead of exiting the PWA.
 - **Layout Invariant**: The prompt `<h2>` (`data-testid="card-prompt"`) is anchored at a fixed top offset (`mt-8 sm:mt-11`) beneath the quiet category/track/level kicker so revealing the answer never shifts the prompt position (even in `Mixed` direction).
 - **Header Controls**: Close (`×`), session title & live Anki 3-color queue breakdown (`New · Learn · Due` in SRS mode with the active card's bucket underlined; `done · left` in Test mode), **Undo last action** (`Undo2` — undoes rating, test answer, hiding, or burying a card), 1-tap **Type in the answer** toggle (`Keyboard`), 1-tap **Ask in the gym** quick button (`MessageCircleQuestion`, highlighted in accent when flagged with haptic feedback), and **Card options** (`MoreHorizontal`, showing a subtle dot when the card has a personal note, custom edit, or leech flag).
 - **Card Options Bottom Sheet**:

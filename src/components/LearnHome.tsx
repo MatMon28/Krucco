@@ -6,7 +6,7 @@ import type { AppTab, KruccoSettings } from '../domain/types';
 interface LearnHomeProps {
   todayCardsStudied: number;
   todayReviewsCount: number;
-  dailyGoal: number;
+  todayTarget: number;
   streak: number;
   masteredCount: number;
   learningCount: number;
@@ -26,7 +26,7 @@ interface LearnHomeProps {
 export const LearnHome: React.FC<LearnHomeProps> = React.memo(({
   todayCardsStudied,
   todayReviewsCount,
-  dailyGoal,
+  todayTarget,
   streak,
   masteredCount,
   learningCount,
@@ -42,8 +42,8 @@ export const LearnHome: React.FC<LearnHomeProps> = React.memo(({
   onOpenInbox,
   onNavigate,
 }) => {
-  const safeGoal = Math.max(1, dailyGoal);
-  const progressRatio = Math.min(1, todayCardsStudied / safeGoal);
+  const safeTarget = Math.max(0, todayTarget);
+  const progressRatio = safeTarget > 0 ? Math.min(1, todayCardsStudied / safeTarget) : 0;
   const ringRadius = 78;
   const circumference = 2 * Math.PI * ringRadius;
   const strokeDashoffset = circumference * (1 - progressRatio);
@@ -179,7 +179,7 @@ export const LearnHome: React.FC<LearnHomeProps> = React.memo(({
                   data-testid="daily-ring-cards"
                   className="font-display tabular-nums text-[1.65rem] font-bold tracking-tight text-[var(--text-primary)] leading-tight"
                 >
-                  {todayCardsStudied} of {safeGoal}
+                  {todayCardsStudied} of {safeTarget}
                 </span>
                 <span className="mt-0.5 text-sm text-[var(--text-muted)]">
                   {todayCardsStudied === 1 ? 'card today' : 'cards today'}

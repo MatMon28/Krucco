@@ -819,6 +819,10 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       ) {
         return;
       }
+      const viewportWidth = window.innerWidth || 390;
+      if (clientX <= 20 || clientX >= viewportWidth - 20) {
+        return;
+      }
 
       if (springBackTimerRef.current !== null) {
         window.clearTimeout(springBackTimerRef.current);
@@ -1331,7 +1335,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       : null;
 
   return (
-    <div className="h-[100svh] flex flex-col bg-[var(--bg-canvas)] overflow-hidden">
+    <div className="h-[100dvh] flex flex-col bg-[var(--bg-canvas)] overflow-hidden">
       {/* Minimal Distraction-Free Top Bar */}
       <header className="mx-auto w-full max-w-2xl px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
         <button

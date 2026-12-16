@@ -36,6 +36,9 @@ interface ProgressViewProps {
   progressMap: Record<string, CardProgress>;
   dailyStats: DailyStatsMap;
   dailyGoal: number;
+  todayCompletedCount?: number;
+  todayTargetCount?: number;
+  todayInProgressCount?: number;
   nowMs?: number;
   onStartDifficultSession?: (cardIds: string[]) => void;
 }
@@ -65,6 +68,9 @@ export const ProgressView: React.FC<ProgressViewProps> = React.memo(({
   progressMap,
   dailyStats,
   dailyGoal,
+  todayCompletedCount,
+  todayTargetCount,
+  todayInProgressCount = 0,
   nowMs,
   onStartDifficultSession,
 }) => {
@@ -458,14 +464,23 @@ export const ProgressView: React.FC<ProgressViewProps> = React.memo(({
             data-testid="kpi-cards-value"
             className="mt-1 font-display tabular-nums text-xl sm:text-2xl font-bold text-[var(--text-primary)]"
           >
-            {period.uniqueCardsStudied}
+            {rangePreset === 'day' && dayAnchor === todayKey && todayCompletedCount !== undefined
+              ? todayCompletedCount
+              : period.uniqueCardsStudied}
             {rangePreset === 'day' && (
-              <span className="text-xs font-normal text-[var(--text-muted)]"> / {dailyGoal}</span>
+              <span className="text-xs font-normal text-[var(--text-muted)]">
+                {' '}/{' '}
+                {dayAnchor === todayKey && todayTargetCount !== undefined
+                  ? todayTargetCount
+                  : dailyGoal}
+              </span>
             )}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--text-muted)] tabular-nums truncate">
             {rangePreset === 'day'
-              ? `+${period.totalNewLearned} new learned`
+              ? dayAnchor === todayKey && todayInProgressCount > 0
+                ? `+${period.totalNewLearned} new · ${todayInProgressCount} learning`
+                : `+${period.totalNewLearned} new learned`
               : `${period.activeDays} of ${period.dayCount} active days`}
           </p>
         </div>

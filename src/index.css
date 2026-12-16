@@ -204,9 +204,13 @@
    ========================================================================== */
 
 @layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+  }
+
   html {
     font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: var(--bg-canvas);
     color: var(--text-primary);
     -webkit-tap-highlight-color: transparent;
   }

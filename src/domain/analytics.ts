@@ -222,6 +222,56 @@ export function getDayUniqueCardCount(
   return Math.min(rec.reviewed, Math.max(rec.newLearned, 1));
 }
 
+export interface TodayProgressSummary {
+  /** Unique cards studied today that are cleared (no longer due right now) */
+  completedToday: number;
+  /** Unique cards touched today that are still due in learning/relearning */
+  inProgressToday: number;
+  /** Total cards still remaining in today's active queue (due + new) */
+  remainingToday: number;
+  /** Exact total cards for today: completedToday + remainingToday */
+  totalToday: number;
+}
+
+/**
+ * Computes today's exact completed vs remaining card counts so that cards still in
+ * learning/relearning (not memorized yet) are never double-counted as completed,
+ * and `completedToday + remainingToday === totalToday` always holds.
+ */
+export function computeTodayProgressSummary(params: {
+  todayKey: string;
+  dailyStats: DailyStatsMap;
+  progressMap: Record<string, CardProgress>;
+  queueOrderedIds: readonly string[];
+}): TodayProgressSummary {
+  const { todayKey, dailyStats, progressMap, queueOrderedIds } = params;
+  const studiedTodayIds = getDayUniqueCardIds(todayKey, dailyStats, progressMap);
+  const inQueueSet = new Set(queueOrderedIds);
+
+  let completedToday = 0;
+  let inProgressToday = 0;
+
+  if (studiedTodayIds.size > 0) {
+    for (const id of studiedTodayIds) {
+      if (inQueueSet.has(id)) {
+        inProgressToday += 1;
+      } else {
+        completedToday += 1;
+      }
+    }
+  } else {
+    completedToday = getDayUniqueCardCount(todayKey, dailyStats, progressMap);
+  }
+
+  const remainingToday = inQueueSet.size;
+  return {
+    completedToday,
+    inProgressToday,
+    remainingToday,
+    totalToday: completedToday + remainingToday,
+  };
+}
+
 export function enumerateDateKeys(startKey: string, endKey: string): string[] {
   const s = parseDateKey(startKey);
   const e = parseDateKey(endKey);

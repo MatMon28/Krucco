@@ -139,7 +139,7 @@ export const MobileBottomNav: React.FC<{
     <nav
       aria-label="Mobile navigation"
       data-no-swipe="true"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md pb-safe"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] pb-safe"
     >
       {/* Sliding active indicator bar that glides live with PageSwiper drags */}
       <div className="relative h-0.5 w-full overflow-hidden" aria-hidden="true">
