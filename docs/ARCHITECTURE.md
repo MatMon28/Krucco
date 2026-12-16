@@ -19,12 +19,12 @@ localStorage (hiddenCardIds)   ────────────────�
                                                (LearnHome + Scope)   (Groups, Browse, Tests)     (Analytics & Forecasts)
 ```
 
-## 2. Bundled Datasets & Fast Startup (1,112 Official Terms)
+## 2. Bundled Datasets & Connection-Independent Startup (1,112 Official Terms)
 
-Loaded via `src/domain/officialDeckLoader.ts`, cached in `src/domain/deckCache.ts`, and precached offline by Workbox (`vite.config.ts`):
-- **Repeat opens (0ms hydration)**: Normalized `bundledCards` and `levels` are cached under `krucco_official_deck_cache_v1` keyed by a hash fingerprint (`OFFICIAL_DECK_CACHE_VERSION`) of the 4 official JSON files, hydrating synchronously on frame 0 with zero network fetches and zero splash screen.
-- **Cold first-ever opens**: `index.html` starts fetching the 4 bundled JSON files during HTML parse (only when cache is absent), Google Fonts load non-blocking (`media="print" onload`), and `LearnHome` renders immediately with a quiet loading button state while the 4 parallel fetches finish.
-- **Instant navigation & popups**: All in-app tabs (`LearnHome`, `CategoriesView`, `ProgressView`, `SettingsView`), `FlashcardSession`, and modals (`ScopeSheet`, `QuickAddWordModal`, `DeckBrowserModal`) are statically bundled alongside a separate `react-vendor` chunk so switching tabs or opening popups never triggers network waterfalls or loading spinners. Visited tabs stay mounted (`hidden` when inactive) for 0ms repeat switches, while `WeakMap` caches in `src/domain/search.ts` and `src/domain/subcategories.ts` eliminate redundant text normalization and RegExp matching. Offline PWA service worker registration stays deferred until after first paint.
+Loaded synchronously via `src/domain/officialDeckLoader.ts` (backed by the Vite `virtual:krucco-official-decks` build plugin reading `public/assets/aistudio/*.json`) and precached offline by Workbox (`vite.config.ts`):
+- **Zero runtime network fetches**: All 1,112 official terms are embedded directly into the app bundle and normalized once synchronously at frame 0, eliminating runtime JSON `fetch()` calls, cold-load spinners, and weak-WiFi error screens.
+- **Self-hosted variable fonts**: `DM Sans`, `Plus Jakarta Sans`, and `JetBrains Mono` (`latin` + `latin-ext` `.woff2` subsets from `@fontsource-variable/*`) are bundled locally in `src/index.css` and precached by the service worker—zero `fonts.googleapis.com` or `fonts.gstatic.com` requests.
+- **Instant navigation & Cache-First PWA shell**: All primary tabs (`LearnHome`, `CategoriesView`, `ProgressView`, `SettingsView`), `FlashcardSession`, and modals (`ScopeSheet`, `QuickAddWordModal`, `DeckBrowserModal`) are statically bundled alongside `react-vendor`, visited tabs stay mounted (`hidden` when inactive), and `virtual:pwa-register` registers synchronously in `src/main.tsx` so Workbox serves every asset from CacheStorage identically on weak WiFi, offline, or strong connections.
 
 | File | Track (`discipline`) | Count | Notes |
 | --- | --- | ---: | --- |

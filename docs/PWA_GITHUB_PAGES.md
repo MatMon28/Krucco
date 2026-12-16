@@ -4,10 +4,10 @@ Krucco is pre-configured to deploy directly to **GitHub Pages** as a standalone,
 
 ## Included Files
 
-- `vite.config.ts` — Uses `base: './'`, `import.meta.dirname`, `react-vendor` code-splitting, and `vite-plugin-pwa` with relative `id: './'`, `start_url: './'`, `scope: './'`, relative icon paths, and `workbox.navigateFallback: 'index.html'`. Precaches the app shell, icons, and all four bundled JSON vocabulary datasets (1,112 terms).
+- `vite.config.ts` — Uses `base: './'`, `import.meta.dirname`, `react-vendor` code-splitting, the `krucco-official-decks` virtual module (embedding all 1,112 terms from `public/assets/aistudio/*.json` directly in the bundle), and `vite-plugin-pwa` with relative `id: './'`, `start_url: './'`, `scope: './'`, relative icon paths, `ignoreURLParametersMatching: [/.*/]`, and deduplicated Workbox precaching of HTML, JS, CSS, icons, and self-hosted `.woff2` fonts.
 - `public/.nojekyll` — Copied into `dist/.nojekyll` so GitHub Pages serves Workbox and Vite assets without Jekyll filtering.
-- `index.html` — Uses relative icon paths (`./apple-touch-icon.png`, `./icon.svg`), non-blocking Google Fonts loading, conditional cold-only JSON boot fetch, and iOS standalone PWA meta tags.
-- `src/domain/officialDeckLoader.ts` & `src/domain/deckCache.ts` — Loads bundled JSON decks via `import.meta.env.BASE_URL` so fetches resolve identically at `/` and `/<repo>/`, and caches the normalized deck under a versioned `localStorage` key for synchronous 0ms hydration on repeat opens.
+- `index.html` — Uses relative icon paths (`./apple-touch-icon.png`, `./icon.svg`), zero external font or API links, anti-FOUC theme bootstrap, and iOS standalone PWA meta tags.
+- `src/domain/officialDeckLoader.ts` & `src/main.tsx` — Loads all 1,112 official terms synchronously from the embedded bundle (zero runtime `fetch()` calls) and registers the service worker statically so repeat opens load identically offline, on weak WiFi, or online.
 - `.github/workflows/pages.yml` — Automatically builds and deploys `dist/` to GitHub Pages on every push to `main`, release publication, or manual dispatch.
 - `.github/workflows/ci.yml` — Runs `npm run lint`, `npm test`, `npm run build`, and verifies `dist/manifest.webmanifest`, `dist/sw.js`, and `dist/.nojekyll` on pushes and PRs.
 

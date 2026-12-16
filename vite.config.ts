@@ -32,21 +32,45 @@ export default defineConfig(({command}) => {
       },
     },
     plugins: [
+      {
+        name: 'krucco-official-decks',
+        resolveId(id: string) {
+          if (id === 'virtual:krucco-official-decks') {
+            return '\0virtual:krucco-official-decks';
+          }
+          return null;
+        },
+        load(id: string) {
+          if (id !== '\0virtual:krucco-official-decks') {
+            return null;
+          }
+          const deckFiles = {
+            mag: path.resolve(ROOT_DIR, 'public/assets/aistudio/mag_german_english_vocab_951ec2a7.json'),
+            wag: path.resolve(ROOT_DIR, 'public/assets/aistudio/wag_german_english_vocab_6e0f3446.json'),
+            body: path.resolve(ROOT_DIR, 'public/assets/aistudio/body_conditioning_pain_german_english_f08eeb05.json'),
+            hall: path.resolve(ROOT_DIR, 'public/assets/aistudio/gym_hall_cues_conditioning_german_english_ce79538b.json'),
+          };
+          for (const filePath of Object.values(deckFiles)) {
+            this.addWatchFile(filePath);
+          }
+          const readJson = (filePath: string) => JSON.stringify(JSON.parse(fs.readFileSync(filePath, 'utf8')));
+          return [
+            `export const RAW_OFFICIAL_DECKS = {`,
+            `  mag: ${readJson(deckFiles.mag)},`,
+            `  wag: ${readJson(deckFiles.wag)},`,
+            `  body: ${readJson(deckFiles.body)},`,
+            `  hall: ${readJson(deckFiles.hall)},`,
+            `};`,
+          ].join('\n');
+        },
+      },
       react(),
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: [
-          'icon.svg',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'assets/aistudio/mag_german_english_vocab_951ec2a7.json',
-          'assets/aistudio/wag_german_english_vocab_6e0f3446.json',
-          'assets/aistudio/body_conditioning_pain_german_english_f08eeb05.json',
-          'assets/aistudio/gym_hall_cues_conditioning_german_english_ce79538b.json',
-        ],
+        // All icons, HTML, CSS, JS, and self-hosted woff2 fonts are matched once by globPatterns below.
+        // Keeping includeAssets empty prevents duplicate precache entries with conflicting revisions.
+        includeAssets: [],
         manifest: {
           id: './',
           name: 'Krucco — German Gymnastics Flashcards',
@@ -80,38 +104,14 @@ export default defineConfig(({command}) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,json}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['assets/aistudio/**'],
           navigateFallback: 'index.html',
-          runtimeCaching: [
-            {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'gstatic-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-          ],
+          ignoreURLParametersMatching: [/.*/],
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
         },
         devOptions: {
           enabled: true,

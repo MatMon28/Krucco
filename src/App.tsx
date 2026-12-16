@@ -15,9 +15,9 @@ import {
   recordReviewInDailyStats,
   undoReviewInDailyStats,
 } from './domain/analytics';
-import { loadCachedOfficialDeck, selectPracticeAheadIds } from './domain/deckCache';
+import { selectPracticeAheadIds } from './domain/deckCache';
 import { applyCardOverrides, isInboxCard, mergeCards } from './domain/importer';
-import { preloadOfficialDecks } from './domain/officialDeckLoader';
+import { getBundledOfficialDecks } from './domain/officialDeckLoader';
 import {
   buildStudyQueue,
   computeStreak,
@@ -61,7 +61,6 @@ import type {
   CardProgress,
   DailyStatsMap,
   KruccoSettings,
-  LevelMeta,
   Rating,
 } from './domain/types';
 
@@ -82,34 +81,8 @@ const LIGHT_THEME_COLORS: Record<KruccoSettings['accent'], string> = {
 const APP_TABS: readonly AppTab[] = ['learn', 'categories', 'progress', 'settings'];
 
 export default function App() {
-  // Synchronously hydrate from versioned localStorage cache on repeat opens (0ms loading screen)
-  const [officialDeck, setOfficialDeck] = useState<{
-    cards: Card[];
-    levels: LevelMeta[];
-    loading: boolean;
-    error: string | null;
-  }>(() => {
-    const cached = loadCachedOfficialDeck();
-    if (cached) {
-      return {
-        cards: cached.cards,
-        levels: cached.levels,
-        loading: false,
-        error: null,
-      };
-    }
-    return {
-      cards: [],
-      levels: [],
-      loading: true,
-      error: null,
-    };
-  });
-
-  const bundledCards = officialDeck.cards;
-  const levels = officialDeck.levels;
-  const loadingDeck = officialDeck.loading;
-  const deckError = officialDeck.error;
+  // Statically embedded official decks hydrate synchronously on frame 0 with zero network requests
+  const { cards: bundledCards, levels } = useMemo(() => getBundledOfficialDecks(), []);
 
   const [settings, setSettings] = useState<KruccoSettings>(() => loadSettings());
   const [progressMap, setProgressMap] = useState<Record<string, CardProgress>>(() =>
@@ -202,26 +175,6 @@ export default function App() {
     setHapticsEnabled(settings.enableHaptics);
   }, [settings.enableHaptics]);
 
-  // Defer offline service worker registration until after first paint
-  useEffect(() => {
-    const registerOfflineSw = () => {
-      void import('virtual:pwa-register')
-        .then(({ registerSW }) => {
-          registerSW({ immediate: true });
-        })
-        .catch(() => {
-          // Ignore in non-SW test contexts
-        });
-    };
-
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(registerOfflineSw, { timeout: 2000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(registerOfflineSw, 1000);
-    return () => window.clearTimeout(id);
-  }, []);
-
   // Desktop quick-search shortcut (/ or Cmd/Ctrl+K) to open Card Browser immediately
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -245,35 +198,6 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeSession, showScopeSheet, showQuickAdd, deckBrowserState]);
-
-  // On cold first-ever open (cache miss), await the eagerly started official deck fetch
-  useEffect(() => {
-    if (!loadingDeck) return;
-    let cancelled = false;
-
-    void preloadOfficialDecks()
-      .then((loaded) => {
-        if (cancelled) return;
-        setOfficialDeck({
-          cards: loaded.cards,
-          levels: loaded.levels,
-          loading: false,
-          error: null,
-        });
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setOfficialDeck((prev) => ({
-          ...prev,
-          loading: false,
-          error: err instanceof Error ? err.message : 'Failed to load vocabulary deck.',
-        }));
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [loadingDeck]);
 
   // Sync theme (Light / Dark / System) and Accent onto <html> + <meta name="theme-color">
   useEffect(() => {
@@ -385,7 +309,7 @@ export default function App() {
 
   // Optional ?autostart=1 support for direct session entry
   useEffect(() => {
-    if (loadingDeck || activeSession || studyQueue.orderedIds.length === 0) return;
+    if (activeSession || studyQueue.orderedIds.length === 0) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('autostart') === '1') {
       launchSession({
@@ -394,7 +318,7 @@ export default function App() {
         cardIds: studyQueue.orderedIds,
       });
     }
-  }, [loadingDeck, activeSession, studyQueue.orderedIds, launchSession]);
+  }, [activeSession, studyQueue.orderedIds, launchSession]);
 
   const handleUpdateSettings = useCallback((patch: Partial<KruccoSettings>) => {
     setSettings((prev) => {
@@ -802,24 +726,6 @@ export default function App() {
     saveBuriedCards({});
   }, []);
 
-  if (deckError && allCards.length === 0) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-6 text-center">
-        <p className="font-display text-xl font-bold text-[var(--text-primary)]">
-          Could not load vocabulary deck
-        </p>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">{deckError}</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="mt-5 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-contrast)] cursor-pointer"
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
-
   // Distraction-Free Active Flashcard Session
   if (activeSession) {
     return (
@@ -862,7 +768,7 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         onStartSession={handleStartDailySession}
-        hasCardsToStudy={!loadingDeck && studyQueue.orderedIds.length > 0}
+        hasCardsToStudy={studyQueue.orderedIds.length > 0}
         inboxCount={inboxCardIds.length}
       />
 
@@ -889,7 +795,7 @@ export default function App() {
             inboxCount={inboxCardIds.length}
             queue={studyQueue}
             settings={settings}
-            isDeckLoading={loadingDeck}
+            isDeckLoading={false}
             onStartSession={handleStartDailySession}
             onPracticeAhead={handlePracticeAhead}
             onOpenScope={handleOpenScope}

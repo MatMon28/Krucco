@@ -22,20 +22,6 @@
     <meta name="apple-mobile-web-app-title" content="Krucco" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-      rel="stylesheet"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-        rel="stylesheet"
-      />
-    </noscript>
     <script>
       (function () {
         try {
@@ -54,24 +40,6 @@
           var bg = isDark ? (darkColors[accent] || '#141316') : (lightColors[accent] || '#FAF8F8');
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', bg);
-
-          // On cold first-ever visits (no cached deck yet), start fetching the 4 bundled decks during HTML parse
-          if (!localStorage.getItem('krucco_official_deck_cache_v1') && typeof fetch === 'function') {
-            var urls = [
-              './assets/aistudio/mag_german_english_vocab_951ec2a7.json',
-              './assets/aistudio/wag_german_english_vocab_6e0f3446.json',
-              './assets/aistudio/body_conditioning_pain_german_english_f08eeb05.json',
-              './assets/aistudio/gym_hall_cues_conditioning_german_english_ce79538b.json'
-            ];
-            window.__kruccoBootFetch = Promise.all(
-              urls.map(function (u) {
-                return fetch(u).then(function (r) {
-                  if (!r.ok) throw new Error('Could not load official vocabulary datasets.');
-                  return r.json();
-                });
-              })
-            );
-          }
         } catch (e) {}
       })();
     </script>
