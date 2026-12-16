@@ -18,15 +18,19 @@ export function normalizeSearchBase(input: string): string {
     .trim();
 }
 
+function foldGermanDigraphs(normalizedBase: string): string {
+  return normalizedBase
+    .replace(/ae/g, 'a')
+    .replace(/oe/g, 'o')
+    .replace(/ue/g, 'u');
+}
+
 /**
  * Normalizes German digraph spellings (ae/oe/ue -> a/o/u) in addition to umlauts,
  * so both "ueberschlag" and "uberschlag" normalize identically to "uberschlag".
  */
 export function normalizeGermanFolded(input: string): string {
-  return normalizeSearchBase(input)
-    .replace(/ae/g, 'a')
-    .replace(/oe/g, 'o')
-    .replace(/ue/g, 'u');
+  return foldGermanDigraphs(normalizeSearchBase(input));
 }
 
 const GERMAN_ARTICLE_RE = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer)\s+/i;
@@ -38,13 +42,50 @@ export function stripGermanArticle(input: string): string {
   return normalizeGermanFolded(input).replace(GERMAN_ARTICLE_RE, '').trim();
 }
 
-/**
- * Returns true if all whitespace-separated query tokens match anywhere in the card's
- * German/English text, category, abbreviations, usage examples, region, or notes.
- */
-export function matchesCardSearch(card: Card, rawQuery: string): boolean {
-  const trimmed = rawQuery.trim();
-  if (!trimmed) return true;
+interface CardSearchCacheEntry {
+  german: Card['german'];
+  english: Card['english'];
+  categoryNameEn: Card['categoryNameEn'];
+  categoryNameDe: Card['categoryNameDe'];
+  abbrDe: Card['abbrDe'];
+  abbrEn: Card['abbrEn'];
+  usageDe: Card['usageDe'];
+  usageEn: Card['usageEn'];
+  explanation: Card['explanation'];
+  notes: Card['notes'];
+  region: Card['region'];
+  haystackBase: string;
+  haystackFolded: string;
+}
+
+interface CardSimilarityCacheEntry {
+  german: string;
+  english: string;
+  cardDe: string;
+  cardEn: string;
+}
+
+const cardSearchCache = new WeakMap<Card, CardSearchCacheEntry>();
+const cardSimilarityCache = new WeakMap<Card, CardSimilarityCacheEntry>();
+
+function getCardSearchEntry(card: Card): CardSearchCacheEntry {
+  const cached = cardSearchCache.get(card);
+  if (
+    cached &&
+    cached.german === card.german &&
+    cached.english === card.english &&
+    cached.categoryNameEn === card.categoryNameEn &&
+    cached.categoryNameDe === card.categoryNameDe &&
+    cached.abbrDe === card.abbrDe &&
+    cached.abbrEn === card.abbrEn &&
+    cached.usageDe === card.usageDe &&
+    cached.usageEn === card.usageEn &&
+    cached.explanation === card.explanation &&
+    cached.notes === card.notes &&
+    cached.region === card.region
+  ) {
+    return cached;
+  }
 
   const haystackBase = normalizeSearchBase(
     [
@@ -61,15 +102,84 @@ export function matchesCardSearch(card: Card, rawQuery: string): boolean {
       card.region ?? '',
     ].join(' ')
   );
-  const haystackFolded = normalizeGermanFolded(haystackBase);
+  const entry: CardSearchCacheEntry = {
+    german: card.german,
+    english: card.english,
+    categoryNameEn: card.categoryNameEn,
+    categoryNameDe: card.categoryNameDe,
+    abbrDe: card.abbrDe,
+    abbrEn: card.abbrEn,
+    usageDe: card.usageDe,
+    usageEn: card.usageEn,
+    explanation: card.explanation,
+    notes: card.notes,
+    region: card.region,
+    haystackBase,
+    haystackFolded: foldGermanDigraphs(haystackBase),
+  };
+  cardSearchCache.set(card, entry);
+  return entry;
+}
 
-  const tokens = trimmed.split(/\s+/).filter(Boolean);
-  return tokens.every((token) => {
-    const baseToken = normalizeSearchBase(token);
-    if (!baseToken) return true;
-    const foldedToken = normalizeGermanFolded(token);
-    return haystackBase.includes(baseToken) || haystackFolded.includes(foldedToken);
-  });
+function getCardSimilarityEntry(card: Card): CardSimilarityCacheEntry {
+  const cached = cardSimilarityCache.get(card);
+  if (cached && cached.german === card.german && cached.english === card.english) {
+    return cached;
+  }
+  const entry: CardSimilarityCacheEntry = {
+    german: card.german,
+    english: card.english,
+    cardDe: stripGermanArticle(card.german),
+    cardEn: normalizeGermanFolded(card.english),
+  };
+  cardSimilarityCache.set(card, entry);
+  return entry;
+}
+
+export interface CompiledSearchToken {
+  base: string;
+  folded: string;
+}
+
+/**
+ * Pre-normalizes a raw search query into tokens once per query so filtering
+ * 1,100+ cards does not re-split and re-normalize the query per card.
+ */
+export function compileCardSearchQuery(rawQuery: string): CompiledSearchToken[] {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return [];
+  const rawTokens = trimmed.split(/\s+/);
+  const compiled: CompiledSearchToken[] = [];
+  for (let i = 0; i < rawTokens.length; i++) {
+    const base = normalizeSearchBase(rawTokens[i]);
+    if (!base) continue;
+    compiled.push({ base, folded: foldGermanDigraphs(base) });
+  }
+  return compiled;
+}
+
+export function matchesCompiledCardSearch(
+  card: Card,
+  tokens: readonly CompiledSearchToken[]
+): boolean {
+  if (tokens.length === 0) return true;
+  const { haystackBase, haystackFolded } = getCardSearchEntry(card);
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (!haystackBase.includes(token.base) && !haystackFolded.includes(token.folded)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Returns true if all whitespace-separated query tokens match anywhere in the card's
+ * German/English text, category, abbreviations, usage examples, region, or notes.
+ */
+export function matchesCardSearch(card: Card, rawQuery: string): boolean {
+  const tokens = compileCardSearchQuery(rawQuery);
+  return matchesCompiledCardSearch(card, tokens);
 }
 
 /**
@@ -91,8 +201,7 @@ export function findSimilarCards(
   const scored: Array<{ card: Card; score: number }> = [];
 
   for (const card of cards) {
-    const cardDe = stripGermanArticle(card.german);
-    const cardEn = normalizeGermanFolded(card.english);
+    const { cardDe, cardEn } = getCardSimilarityEntry(card);
     let score = 0;
 
     if (hasDe) {

@@ -23,7 +23,7 @@ interface LearnHomeProps {
   onNavigate: (tab: AppTab) => void;
 }
 
-export const LearnHome: React.FC<LearnHomeProps> = ({
+export const LearnHome: React.FC<LearnHomeProps> = React.memo(({
   todayCardsStudied,
   todayReviewsCount,
   dailyGoal,
@@ -376,4 +376,4 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
       </div>
     </main>
   );
-};
+});

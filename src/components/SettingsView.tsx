@@ -59,7 +59,7 @@ const ACCENT_OPTIONS: Array<{
 
 type DisclosureSection = 'anki' | 'display' | 'data';
 
-export const SettingsView: React.FC<SettingsViewProps> = ({
+export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
   settings,
   totalCardsCount,
   hiddenCardsCount,
@@ -125,9 +125,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const growthSteps = useMemo(() => simulateRepetitionGrowth(settings), [settings]);
+  const speechAvailable = useMemo(() => isSpeechSupported(), []);
+
+  const growthSteps = useMemo(
+    () => (openSections.anki ? simulateRepetitionGrowth(settings) : []),
+    [openSections.anki, settings]
+  );
 
   const sampleReviewPreview = useMemo(() => {
+    if (!openSections.anki) return null;
     const sampleCard: CardProgress = {
       cardId: '__sample__',
       state: 'review',
@@ -140,7 +146,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       lastReviewedAt: null,
     };
     return previewRatings(sampleCard, settings, Date.now());
-  }, [settings]);
+  }, [openSections.anki, settings]);
 
   const scopeSummary = useMemo(() => {
     const tracks = settings.onlyCommonMagWag
@@ -504,7 +510,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-[var(--text-primary)]">Voice speed</span>
-              {isSpeechSupported() && (
+              {speechAvailable && (
                 <button
                   type="button"
                   onClick={() => speakGerman('der Handstand', settings.speechRate)}
@@ -541,7 +547,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   );
                 })}
               </div>
-              {isSpeechSupported() && (
+              {speechAvailable && (
                 <button
                   type="button"
                   onClick={() => speakGerman('der Handstand', settings.speechRate)}
@@ -841,24 +847,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   ))}
                 </div>
 
-                <div className="grid grid-cols-4 gap-2 pt-1">
-                  <div className="rounded-xl border px-1.5 py-2 text-center rating-btn-again">
-                    <div className="text-[11px] font-semibold">Again</div>
-                    <div className="font-mono-num text-[11px]">{sampleReviewPreview.again.label}</div>
+                {sampleReviewPreview && (
+                  <div className="grid grid-cols-4 gap-2 pt-1">
+                    <div className="rounded-xl border px-1.5 py-2 text-center rating-btn-again">
+                      <div className="text-[11px] font-semibold">Again</div>
+                      <div className="font-mono-num text-[11px]">{sampleReviewPreview.again.label}</div>
+                    </div>
+                    <div className="rounded-xl border px-1.5 py-2 text-center rating-btn-hard">
+                      <div className="text-[11px] font-semibold">Hard</div>
+                      <div className="font-mono-num text-[11px]">{sampleReviewPreview.hard.label}</div>
+                    </div>
+                    <div className="rounded-xl border px-1.5 py-2 text-center rating-btn-good">
+                      <div className="text-[11px] font-semibold">Good</div>
+                      <div className="font-mono-num text-[11px]">{sampleReviewPreview.good.label}</div>
+                    </div>
+                    <div className="rounded-xl border px-1.5 py-2 text-center rating-btn-easy">
+                      <div className="text-[11px] font-semibold">Easy</div>
+                      <div className="font-mono-num text-[11px]">{sampleReviewPreview.easy.label}</div>
+                    </div>
                   </div>
-                  <div className="rounded-xl border px-1.5 py-2 text-center rating-btn-hard">
-                    <div className="text-[11px] font-semibold">Hard</div>
-                    <div className="font-mono-num text-[11px]">{sampleReviewPreview.hard.label}</div>
-                  </div>
-                  <div className="rounded-xl border px-1.5 py-2 text-center rating-btn-good">
-                    <div className="text-[11px] font-semibold">Good</div>
-                    <div className="font-mono-num text-[11px]">{sampleReviewPreview.good.label}</div>
-                  </div>
-                  <div className="rounded-xl border px-1.5 py-2 text-center rating-btn-easy">
-                    <div className="text-[11px] font-semibold">Easy</div>
-                    <div className="font-mono-num text-[11px]">{sampleReviewPreview.easy.label}</div>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           )}
@@ -1271,4 +1279,4 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
     </main>
   );
-};
+});

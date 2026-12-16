@@ -32,6 +32,7 @@ interface CategoriesViewProps {
   testCardLimit: number;
   gymQuestionIds: string[];
   inboxCardIds: string[];
+  nowMs?: number;
   onStartCustomSession: (config: ActiveSessionConfig) => void;
   onOpenBrowser: (opts?: {
     filter?: BrowserFilter;
@@ -75,12 +76,13 @@ interface CategoryGroup {
   subcategories: SubcategoryBucket[];
 }
 
-export const CategoriesView: React.FC<CategoriesViewProps> = ({
+export const CategoriesView: React.FC<CategoriesViewProps> = React.memo(({
   cards,
   progressMap,
   testCardLimit,
   gymQuestionIds,
   inboxCardIds,
+  nowMs,
   onStartCustomSession,
   onOpenBrowser,
 }) => {
@@ -88,8 +90,9 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
   const [levelFilter, setLevelFilter] = useState<'ALL' | LevelNumber>('ALL');
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
+  const [fallbackNow] = useState(() => Date.now());
 
-  const now = Date.now();
+  const now = nowMs ?? fallbackNow;
   const safeTestLimit = Math.max(1, testCardLimit);
 
   const filteredCards = useMemo(() => {
@@ -871,4 +874,4 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
       )}
     </main>
   );
-};
+});

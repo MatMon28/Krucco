@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Inbox, MessageCircleQuestion, X } from 'lucide-react';
 import { findSimilarCards } from '../domain/search';
 import {
@@ -47,9 +47,12 @@ export const QuickAddWordModal: React.FC<QuickAddWordModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const { dragHandleProps, sheetStyle, backdropStyle } = useSheetSwipeDismiss({ onClose });
 
+  const deferredGerman = useDeferredValue(german);
+  const deferredEnglish = useDeferredValue(english);
+
   const similarCards = useMemo(
-    () => findSimilarCards(existingCards, german, english, 3),
-    [existingCards, german, english]
+    () => findSimilarCards(existingCards, deferredGerman, deferredEnglish, 3),
+    [existingCards, deferredGerman, deferredEnglish]
   );
 
   useEffect(() => {
@@ -128,7 +131,7 @@ export const QuickAddWordModal: React.FC<QuickAddWordModalProps> = ({
       aria-labelledby="quick-add-title"
       data-testid="quick-add-modal"
       style={backdropStyle}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

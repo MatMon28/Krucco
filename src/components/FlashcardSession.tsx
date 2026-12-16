@@ -214,7 +214,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   const isTestMode = session.mode === 'category-test';
   const currentCardId = queue[0];
   const currentCard = currentCardId ? cardsById.get(currentCardId) : undefined;
-  const speechAvailable = isSpeechSupported();
+  const speechAvailable = useMemo(() => isSpeechSupported(), []);
   const currentDirection = useMemo(
     () => (currentCard ? resolveCardDirection(currentCard.id, settings.direction, todayKey) : 'en-de'),
     [currentCard, settings.direction, todayKey]
@@ -1462,7 +1462,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
           aria-labelledby="card-options-title"
           data-testid="card-options-sheet"
           style={optionsSheetSwipe.backdropStyle}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs sm:p-6"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) handleCloseOptions();
           }}

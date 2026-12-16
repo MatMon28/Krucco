@@ -1048,46 +1048,89 @@ export function getCategorySortOrder(categoryId: string): number {
   return CATEGORY_ORDER[categoryId] ?? 100;
 }
 
+interface CachedSubcategoryEntry {
+  id: string;
+  category: string;
+  english: string;
+  result: SubcategoryMeta | null;
+}
+
+const cardSubcategoryCache = new WeakMap<Card, CachedSubcategoryEntry>();
+
 /**
  * Deterministically assigns any card to a subcategory inside its parent category.
  * Returns null only for custom categories that do not have curated subtopics.
  */
 export function getCardSubcategory(card: Card): SubcategoryMeta | null {
+  const cached = cardSubcategoryCache.get(card);
+  if (
+    cached &&
+    cached.id === card.id &&
+    cached.category === card.category &&
+    cached.english === card.english
+  ) {
+    return cached.result;
+  }
+
   const rules = SUBCATEGORY_RULES[card.category];
-  if (!rules || rules.length === 0) return null;
+  if (!rules || rules.length === 0) {
+    cardSubcategoryCache.set(card, {
+      id: card.id,
+      category: card.category,
+      english: card.english,
+      result: null,
+    });
+    return null;
+  }
+
+  let resolved: SubcategoryMeta | null = null;
 
   for (let i = 0; i < rules.length; i++) {
     const rule = rules[i];
     if (rule.ids && rule.ids.has(card.id)) {
-      return {
+      resolved = {
         id: rule.id,
         name: rule.name,
         categoryId: card.category,
         order: i,
       };
+      break;
     }
   }
 
-  for (let i = 0; i < rules.length; i++) {
-    const rule = rules[i];
-    if (rule.pattern && rule.pattern.test(card.english)) {
-      return {
-        id: rule.id,
-        name: rule.name,
-        categoryId: card.category,
-        order: i,
-      };
+  if (!resolved) {
+    for (let i = 0; i < rules.length; i++) {
+      const rule = rules[i];
+      if (rule.pattern && rule.pattern.test(card.english)) {
+        resolved = {
+          id: rule.id,
+          name: rule.name,
+          categoryId: card.category,
+          order: i,
+        };
+        break;
+      }
     }
   }
 
-  // Last rule is the guaranteed default bucket for that category
-  const fallback = rules[rules.length - 1];
-  return {
-    id: fallback.id,
-    name: fallback.name,
-    categoryId: card.category,
-    order: rules.length - 1,
-  };
+  if (!resolved) {
+    // Last rule is the guaranteed default bucket for that category
+    const fallback = rules[rules.length - 1];
+    resolved = {
+      id: fallback.id,
+      name: fallback.name,
+      categoryId: card.category,
+      order: rules.length - 1,
+    };
+  }
+
+  cardSubcategoryCache.set(card, {
+    id: card.id,
+    category: card.category,
+    english: card.english,
+    result: resolved,
+  });
+  return resolved;
 }
 
 export function getSubcategoryName(subcategoryId: string): string | null {

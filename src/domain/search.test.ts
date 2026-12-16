@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  compileCardSearchQuery,
   findSimilarCards,
   formatSessionDuration,
   matchesCardSearch,
+  matchesCompiledCardSearch,
   normalizeGermanFolded,
   stripGermanArticle,
 } from './search';
@@ -65,6 +67,25 @@ test('matchesCardSearch matches German umlauts, digraphs (ue/ae/oe), ß, and mul
   assert.equal(matchesCardSearch(SAMPLE_CARDS[1], 'CH'), true);
 
   assert.equal(matchesCardSearch(SAMPLE_CARDS[2], 'nonexistent'), false);
+});
+
+test('compileCardSearchQuery and WeakMap search cache match accurately across repeated queries', () => {
+  const emptyTokens = compileCardSearchQuery('   ');
+  assert.equal(emptyTokens.length, 0);
+  assert.equal(matchesCompiledCardSearch(SAMPLE_CARDS[0], emptyTokens), true);
+
+  const tokens = compileCardSearchQuery('Überschlag vault');
+  assert.equal(tokens.length, 2);
+  assert.equal(matchesCompiledCardSearch(SAMPLE_CARDS[0], tokens), true);
+  assert.equal(matchesCompiledCardSearch(SAMPLE_CARDS[0], tokens), true);
+  assert.equal(matchesCompiledCardSearch(SAMPLE_CARDS[1], tokens), false);
+
+  // Verify updated card text is never served stale results
+  const editableCard: Card = { ...SAMPLE_CARDS[1] };
+  assert.equal(matchesCardSearch(editableCard, 'Füße'), true);
+  editableCard.german = 'die Hände';
+  assert.equal(matchesCardSearch(editableCard, 'Hände'), true);
+  assert.equal(matchesCardSearch(editableCard, 'Füße'), false);
 });
 
 test('findSimilarCards detects existing cards ignoring German articles and umlauts', () => {

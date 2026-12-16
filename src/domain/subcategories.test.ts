@@ -87,4 +87,11 @@ test('custom user categories resolve to custom section and gracefully return nul
 
   assert.equal(getCategorySection(customCard.category).id, 'custom');
   assert.equal(getCardSubcategory(customCard), null);
+
+  // Verify WeakMap cache recomputes if category or english changes
+  customCard.category = 'floor';
+  customCard.english = 'salto backward';
+  assert.equal(getCardSubcategory(customCard)?.id, 'floor_tumbling_saltos');
+  customCard.english = 'handstand hold';
+  assert.equal(getCardSubcategory(customCard)?.id, 'floor_strength_circles');
 });

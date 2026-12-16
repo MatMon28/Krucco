@@ -125,13 +125,9 @@ export function useSheetSwipeDismiss({ onClose, enabled = true }: UseSheetSwipeD
     dragY > 0
       ? {
           transform: `translate3d(0, ${dragY}px, 0)`,
-          transition: dragging || reduced ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: dragging || reduced ? 'none' : 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1)',
         }
-      : dragging
-        ? undefined
-        : {
-            transition: reduced ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
-          };
+      : undefined;
 
   const backdropOpacity = dragY > 0 ? Math.max(0.25, 1 - dragY / 340) : 1;
   const backdropStyle: React.CSSProperties | undefined =

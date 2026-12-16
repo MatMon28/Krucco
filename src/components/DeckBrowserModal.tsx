@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Eye,
@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { isCommonMagWagCard } from '../domain/commonTerms';
 import { isInboxCard } from '../domain/importer';
-import { matchesCardSearch } from '../domain/search';
+import { compileCardSearchQuery, matchesCompiledCardSearch } from '../domain/search';
 import { isSpeechSupported, speakGerman } from '../domain/speech';
 import { isCardLearning, isCardMastered } from '../domain/srs';
 import { getCardSubcategory, getSubcategoryName } from '../domain/subcategories';
@@ -54,7 +54,8 @@ interface DeckBrowserModalProps {
   onClose: () => void;
 }
 
-const PAGE_SIZE = 80;
+const INITIAL_PAGE_SIZE = 40;
+const LOAD_MORE_STEP = 60;
 
 export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   cards,
@@ -77,10 +78,11 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   onClose,
 }) => {
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [discFilter, setDiscFilter] = useState<BrowserFilter>(initialFilter);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(initialCategory);
   const [subcategoryFilter, setSubcategoryFilter] = useState<string | null>(initialSubcategory);
-  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+  const [visibleLimit, setVisibleLimit] = useState(INITIAL_PAGE_SIZE);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -99,7 +101,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   const [abbrEn, setAbbrEn] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const speechAvailable = isSpeechSupported();
+  const speechAvailable = useMemo(() => isSpeechSupported(), []);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Auto-focus search input on desktop (fine pointer) so `/` or Cmd/Ctrl+K lets you type immediately
@@ -123,9 +125,9 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
 
   // Reset visible pagination when filters change
   useEffect(() => {
-    setVisibleLimit(PAGE_SIZE);
+    setVisibleLimit(INITIAL_PAGE_SIZE);
     setConfirmDeleteId(null);
-  }, [query, discFilter, categoryFilter, subcategoryFilter]);
+  }, [deferredQuery, discFilter, categoryFilter, subcategoryFilter]);
 
   const activeCategoryName = useMemo(() => {
     if (!categoryFilter) return null;
@@ -144,6 +146,8 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   );
 
   const inboxCount = useMemo(() => cards.filter(isInboxCard).length, [cards]);
+
+  const compiledTokens = useMemo(() => compileCardSearchQuery(deferredQuery), [deferredQuery]);
 
   const filtered = useMemo(() => {
     return cards.filter((c) => {
@@ -164,9 +168,17 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
       } else if (discFilter !== 'ALL' && c.discipline !== discFilter) {
         return false;
       }
-      return matchesCardSearch(c, query);
+      return matchesCompiledCardSearch(c, compiledTokens);
     });
-  }, [cards, query, discFilter, categoryFilter, subcategoryFilter, hiddenCardIds, gymQuestionIds]);
+  }, [
+    cards,
+    compiledTokens,
+    discFilter,
+    categoryFilter,
+    subcategoryFilter,
+    hiddenCardIds,
+    gymQuestionIds,
+  ]);
 
   const studyableFilteredIds = useMemo(
     () => filtered.filter((c) => !hiddenCardIds.has(c.id)).map((c) => c.id),
@@ -233,7 +245,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
       aria-labelledby="deck-browser-title"
       data-testid="deck-browser-modal"
       style={backdropStyle}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget && !editingCard) onClose();
       }}
@@ -732,7 +744,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
                 <div className="py-4 flex items-center justify-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
+                    onClick={() => setVisibleLimit((n) => n + LOAD_MORE_STEP)}
                     data-testid="browser-load-more-btn"
                     className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[42px] cursor-pointer"
                   >

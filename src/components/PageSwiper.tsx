@@ -51,42 +51,38 @@ export const PageSwiper: React.FC<PageSwiperProps> = ({
   const latestRef = useRef({ tabs, activeTab, onChangeTab, disabled });
   latestRef.current = { tabs, activeTab, onChangeTab, disabled };
 
-  // Animate subtle entrance on tab change and restore saved per-tab scroll position
+  // Restore saved per-tab scroll position and run a crisp settle only on horizontal swipe gestures
   useEffect(() => {
     const prevTab = prevTabRef.current;
     if (prevTab === activeTab) return;
 
-    const prevIndex = tabs.indexOf(prevTab);
-    const nextIndex = tabs.indexOf(activeTab);
+    const dir = swipeDirectionRef.current;
+    if (dir === 0) {
+      scrollPositionsRef.current.set(prevTab, window.scrollY);
+    }
+    swipeDirectionRef.current = 0;
     prevTabRef.current = activeTab;
 
     const targetScroll = scrollPositionsRef.current.get(activeTab) ?? 0;
     window.scrollTo({ top: targetScroll, behavior: 'instant' as ScrollBehavior });
 
+    if (dir === 0 || prefersReducedMotion()) return;
     const el = railRef.current;
-    if (!el || prefersReducedMotion()) return;
-
-    const dir =
-      swipeDirectionRef.current !== 0
-        ? swipeDirectionRef.current
-        : nextIndex > prevIndex
-          ? 1
-          : -1;
-    swipeDirectionRef.current = 0;
+    if (!el) return;
 
     if (typeof el.animate === 'function') {
       el.animate(
         [
-          { transform: `translate3d(${dir * 26}px, 0, 0)`, opacity: 0.72 },
-          { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+          { transform: `translate3d(${dir * 20}px, 0, 0)` },
+          { transform: 'translate3d(0, 0, 0)' },
         ],
         {
-          duration: 190,
+          duration: 140,
           easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
         }
       );
     }
-  }, [activeTab, tabs]);
+  }, [activeTab]);
 
   useEffect(() => {
     const surface = containerRef.current;

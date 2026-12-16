@@ -121,7 +121,7 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
       aria-labelledby="card-editor-title"
       data-testid="card-editor-modal"
       style={backdropStyle}
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/55 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

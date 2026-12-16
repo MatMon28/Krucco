@@ -34,6 +34,7 @@ interface ProgressViewProps {
   progressMap: Record<string, CardProgress>;
   dailyStats: DailyStatsMap;
   dailyGoal: number;
+  nowMs?: number;
   onStartDifficultSession?: (cardIds: string[]) => void;
 }
 
@@ -56,16 +57,18 @@ const RATING_META: Array<{
   { rating: 'easy', label: 'Easy', tileClass: 'rating-btn-easy', barClass: 'swipe-fill-easy' },
 ];
 
-export const ProgressView: React.FC<ProgressViewProps> = ({
+export const ProgressView: React.FC<ProgressViewProps> = React.memo(({
   cards,
   levels,
   progressMap,
   dailyStats,
   dailyGoal,
+  nowMs,
   onStartDifficultSession,
 }) => {
-  const now = Date.now();
-  const todayKey = getLocalDateKey(now);
+  const [fallbackNow] = useState(() => Date.now());
+  const now = nowMs ?? fallbackNow;
+  const todayKey = useMemo(() => getLocalDateKey(now), [now]);
 
   const [rangePreset, setRangePreset] = useState<StatsRangePreset>('day');
   const [dayAnchor, setDayAnchor] = useState<string>(todayKey);
@@ -120,44 +123,55 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     [cards, progressMap, dailyStats]
   );
   const next7Days = useMemo(
-    () => getNext7DaysForecast(cards, progressMap, now),
-    [cards, progressMap, now]
+    () => (chartTab === 'forecast' ? getNext7DaysForecast(cards, progressMap, now) : []),
+    [chartTab, cards, progressMap, now]
   );
   const difficultCardIds = useMemo(
     () => getDifficultCardIds(cards, progressMap),
     [cards, progressMap]
   );
 
-  const maturityTotals = useMemo(() => {
+  const { maturityTotals, levelBreakdown } = useMemo(() => {
     let mastered = 0;
     let learning = 0;
     let unseen = 0;
+    const byLevel: Record<LevelNumber, { total: number; mastered: number; inProgress: number }> = {
+      1: { total: 0, mastered: 0, inProgress: 0 },
+      2: { total: 0, mastered: 0, inProgress: 0 },
+      3: { total: 0, mastered: 0, inProgress: 0 },
+      4: { total: 0, mastered: 0, inProgress: 0 },
+    };
+
     for (const c of cards) {
       const p = progressMap[c.id];
-      if (isCardMastered(p)) mastered += 1;
-      else if (isCardLearning(p)) learning += 1;
-      else unseen += 1;
+      const bucket = byLevel[c.level];
+      if (bucket) bucket.total += 1;
+      if (isCardMastered(p)) {
+        mastered += 1;
+        if (bucket) bucket.mastered += 1;
+      } else if (isCardLearning(p)) {
+        learning += 1;
+        if (bucket) bucket.inProgress += 1;
+      } else {
+        unseen += 1;
+      }
     }
-    return { mastered, learning, unseen };
-  }, [cards, progressMap]);
 
-  const levelBreakdown = useMemo(() => {
-    return ([1, 2, 3, 4] as LevelNumber[]).map((lvl) => {
-      const subset = cards.filter((c) => c.level === lvl);
-      const mastered = subset.filter((c) => isCardMastered(progressMap[c.id])).length;
-      const inProgress = subset.filter((c) => isCardLearning(progressMap[c.id])).length;
-      const meta = levels.find((l) => l.level === lvl);
-      return {
+    const levelMetaMap = new Map(levels.map((l) => [l.level, l.name]));
+    return {
+      maturityTotals: { mastered, learning, unseen },
+      levelBreakdown: ([1, 2, 3, 4] as LevelNumber[]).map((lvl) => ({
         level: lvl,
-        name: meta?.name || `Level ${lvl}`,
-        total: subset.length,
-        mastered,
-        inProgress,
-      };
-    });
+        name: levelMetaMap.get(lvl) || `Level ${lvl}`,
+        total: byLevel[lvl].total,
+        mastered: byLevel[lvl].mastered,
+        inProgress: byLevel[lvl].inProgress,
+      })),
+    };
   }, [cards, levels, progressMap]);
 
   const categoryBreakdown = useMemo(() => {
+    if (breakdownTab !== 'category') return [];
     const map = new Map<
       string,
       { id: string; nameEn: string; total: number; mastered: number; learning: number }
@@ -174,7 +188,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       else if (isCardLearning(p)) item.learning += 1;
     }
     return Array.from(map.values()).sort((a, b) => b.total - a.total);
-  }, [cards, progressMap]);
+  }, [breakdownTab, cards, progressMap]);
 
   const chartSource = rangePreset === 'day' && dayContextPeriod ? dayContextPeriod : period;
   const chartBuckets = chartSource.chartBuckets;
@@ -993,4 +1007,4 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       </section>
     </main>
   );
-};
+});

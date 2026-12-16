@@ -1,9 +1,14 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import type { BrowserFilter } from './components/DeckBrowserModal';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CategoriesView } from './components/CategoriesView';
+import { DeckBrowserModal, type BrowserFilter } from './components/DeckBrowserModal';
+import { FlashcardSession } from './components/FlashcardSession';
 import { LearnHome } from './components/LearnHome';
 import { DesktopTopBar, MobileBottomNav, OfflineIndicator } from './components/Navigation';
 import { PageSwiper } from './components/PageSwiper';
-import type { CategoryOption } from './components/QuickAddWordModal';
+import { ProgressView } from './components/ProgressView';
+import { QuickAddWordModal, type CategoryOption } from './components/QuickAddWordModal';
+import { ScopeSheet } from './components/ScopeSheet';
+import { SettingsView } from './components/SettingsView';
 import { setHapticsEnabled } from './utils/haptics';
 import {
   getDayUniqueCardCount,
@@ -60,29 +65,6 @@ import type {
   Rating,
 } from './domain/types';
 
-// Lazy-load secondary tabs, active session, and modals so Learn Home parses & paints as fast as possible
-const loadFlashcardSession = () =>
-  import('./components/FlashcardSession').then((m) => ({ default: m.FlashcardSession }));
-const FlashcardSession = lazy(loadFlashcardSession);
-const CategoriesView = lazy(() =>
-  import('./components/CategoriesView').then((m) => ({ default: m.CategoriesView }))
-);
-const ProgressView = lazy(() =>
-  import('./components/ProgressView').then((m) => ({ default: m.ProgressView }))
-);
-const SettingsView = lazy(() =>
-  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
-);
-const DeckBrowserModal = lazy(() =>
-  import('./components/DeckBrowserModal').then((m) => ({ default: m.DeckBrowserModal }))
-);
-const ScopeSheet = lazy(() =>
-  import('./components/ScopeSheet').then((m) => ({ default: m.ScopeSheet }))
-);
-const QuickAddWordModal = lazy(() =>
-  import('./components/QuickAddWordModal').then((m) => ({ default: m.QuickAddWordModal }))
-);
-
 const DARK_THEME_COLORS: Record<KruccoSettings['accent'], string> = {
   rose: '#141316',
   coral: '#11151C',
@@ -98,17 +80,6 @@ const LIGHT_THEME_COLORS: Record<KruccoSettings['accent'], string> = {
 };
 
 const APP_TABS: readonly AppTab[] = ['learn', 'categories', 'progress', 'settings'];
-
-function ViewLoadingFallback() {
-  return (
-    <div className="min-h-[50svh] flex items-center justify-center px-6">
-      <div
-        aria-label="Loading view"
-        className="h-5 w-5 rounded-full border-2 border-[var(--border-strong)] border-t-[var(--accent)] animate-spin"
-      />
-    </div>
-  );
-}
 
 export default function App() {
   // Synchronously hydrate from versioned localStorage cache on repeat opens (0ms loading screen)
@@ -155,6 +126,12 @@ export default function App() {
   const [cardOverrides, setCardOverrides] = useState<CardOverridesMap>(() => loadCardOverrides());
 
   const [activeTab, setActiveTab] = useState<AppTab>('learn');
+  const [visitedTabs, setVisitedTabs] = useState<Record<AppTab, boolean>>({
+    learn: true,
+    categories: false,
+    progress: false,
+    settings: false,
+  });
   const [activeSession, setActiveSession] = useState<ActiveSessionConfig | null>(null);
   const [sessionNonce, setSessionNonce] = useState(0);
   const [clockTick, setClockTick] = useState(() => Date.now());
@@ -165,6 +142,39 @@ export default function App() {
   } | null>(null);
   const [showScopeSheet, setShowScopeSheet] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+
+  const handleSelectTab = useCallback((tab: AppTab) => {
+    setActiveTab(tab);
+    setVisitedTabs((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }));
+  }, []);
+
+  const handleOpenScope = useCallback(() => setShowScopeSheet(true), []);
+  const handleCloseScope = useCallback(() => setShowScopeSheet(false), []);
+  const handleOpenQuickAdd = useCallback(() => setShowQuickAdd(true), []);
+  const handleCloseQuickAdd = useCallback(() => setShowQuickAdd(false), []);
+  const handleOpenInbox = useCallback(
+    () => setDeckBrowserState({ filter: 'INBOX', categoryId: null, subcategoryId: null }),
+    []
+  );
+  const handleOpenCategoriesBrowser = useCallback(
+    (opts?: {
+      filter?: BrowserFilter;
+      categoryId?: string | null;
+      subcategoryId?: string | null;
+    }) =>
+      setDeckBrowserState({
+        filter: opts?.filter ?? 'ALL',
+        categoryId: opts?.categoryId ?? null,
+        subcategoryId: opts?.subcategoryId ?? null,
+      }),
+    []
+  );
+  const handleOpenSettingsBrowser = useCallback(
+    (filter: 'ALL' | 'HIDDEN' = 'ALL') =>
+      setDeckBrowserState({ filter, categoryId: null, subcategoryId: null }),
+    []
+  );
+  const handleCloseDeckBrowser = useCallback(() => setDeckBrowserState(null), []);
 
   const launchSession = useCallback((config: ActiveSessionConfig) => {
     setSessionNonce((n) => n + 1);
@@ -192,22 +202,9 @@ export default function App() {
     setHapticsEnabled(settings.enableHaptics);
   }, [settings.enableHaptics]);
 
-  // Defer offline service worker registration & FlashcardSession prefetch until after first paint
+  // Defer offline service worker registration until after first paint
   useEffect(() => {
-    const scheduleIdle = (fn: () => void, fallbackMs: number) => {
-      if (typeof window.requestIdleCallback === 'function') {
-        const id = window.requestIdleCallback(fn, { timeout: fallbackMs * 2 });
-        return () => window.cancelIdleCallback(id);
-      }
-      const id = window.setTimeout(fn, fallbackMs);
-      return () => window.clearTimeout(id);
-    };
-
-    const cancelPrefetch = scheduleIdle(() => {
-      void loadFlashcardSession().catch(() => {});
-    }, 450);
-
-    const cancelSw = scheduleIdle(() => {
+    const registerOfflineSw = () => {
       void import('virtual:pwa-register')
         .then(({ registerSW }) => {
           registerSW({ immediate: true });
@@ -215,12 +212,14 @@ export default function App() {
         .catch(() => {
           // Ignore in non-SW test contexts
         });
-    }, 1000);
-
-    return () => {
-      cancelPrefetch();
-      cancelSw();
     };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(registerOfflineSw, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(registerOfflineSw, 1000);
+    return () => window.clearTimeout(id);
   }, []);
 
   // Desktop quick-search shortcut (/ or Cmd/Ctrl+K) to open Card Browser immediately
@@ -825,35 +824,33 @@ export default function App() {
   if (activeSession) {
     return (
       <>
-        <Suspense fallback={<ViewLoadingFallback />}>
-          <FlashcardSession
-            key={`session-${sessionNonce}`}
-            session={activeSession}
-            cardsById={cardsById}
-            categories={availableCategories}
-            progressMap={progressMap}
-            cardNotes={cardNotes}
-            gymQuestionIds={gymQuestionSet}
-            overriddenCardIds={overriddenSet}
-            settings={settings}
-            onRateSrs={handleRateSrs}
-            onUndoSrs={handleUndoSrs}
-            onHideCard={handleHideCard}
-            onUnhideCard={handleUnhideCard}
-            onBuryCard={handleBuryCard}
-            onUnburyCard={handleUnburyCard}
-            onSaveCardNote={handleSaveCardNote}
-            onToggleGymQuestion={handleToggleGymQuestion}
-            onSaveCardOverride={handleSaveCardOverride}
-            onResetCardOverride={handleResetCardOverride}
-            onResetCard={handleResetSingleCard}
-            onClose={() => {
-              setClockTick(Date.now());
-              setActiveSession(null);
-            }}
-            onRestartSession={launchSession}
-          />
-        </Suspense>
+        <FlashcardSession
+          key={`session-${sessionNonce}`}
+          session={activeSession}
+          cardsById={cardsById}
+          categories={availableCategories}
+          progressMap={progressMap}
+          cardNotes={cardNotes}
+          gymQuestionIds={gymQuestionSet}
+          overriddenCardIds={overriddenSet}
+          settings={settings}
+          onRateSrs={handleRateSrs}
+          onUndoSrs={handleUndoSrs}
+          onHideCard={handleHideCard}
+          onUnhideCard={handleUnhideCard}
+          onBuryCard={handleBuryCard}
+          onUnburyCard={handleUnburyCard}
+          onSaveCardNote={handleSaveCardNote}
+          onToggleGymQuestion={handleToggleGymQuestion}
+          onSaveCardOverride={handleSaveCardOverride}
+          onResetCardOverride={handleResetCardOverride}
+          onResetCard={handleResetSingleCard}
+          onClose={() => {
+            setClockTick(Date.now());
+            setActiveSession(null);
+          }}
+          onRestartSession={launchSession}
+        />
         <OfflineIndicator />
       </>
     );
@@ -863,7 +860,7 @@ export default function App() {
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <DesktopTopBar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         onStartSession={handleStartDailySession}
         hasCardsToStudy={!loadingDeck && studyQueue.orderedIds.length > 0}
         inboxCount={inboxCardIds.length}
@@ -872,7 +869,7 @@ export default function App() {
       <PageSwiper
         tabs={APP_TABS}
         activeTab={activeTab}
-        onChangeTab={setActiveTab}
+        onChangeTab={handleSelectTab}
         disabled={
           !settings.enableSwipeGestures ||
           showScopeSheet ||
@@ -880,7 +877,7 @@ export default function App() {
           deckBrowserState !== null
         }
       >
-        {activeTab === 'learn' && (
+        <div hidden={activeTab !== 'learn'}>
           <LearnHome
             todayCardsStudied={todayCardsStudied}
             todayReviewsCount={todayRecord.reviewed}
@@ -895,126 +892,110 @@ export default function App() {
             isDeckLoading={loadingDeck}
             onStartSession={handleStartDailySession}
             onPracticeAhead={handlePracticeAhead}
-            onOpenScope={() => setShowScopeSheet(true)}
-            onOpenQuickAdd={() => setShowQuickAdd(true)}
-            onOpenInbox={() =>
-              setDeckBrowserState({ filter: 'INBOX', categoryId: null, subcategoryId: null })
-            }
-            onNavigate={setActiveTab}
+            onOpenScope={handleOpenScope}
+            onOpenQuickAdd={handleOpenQuickAdd}
+            onOpenInbox={handleOpenInbox}
+            onNavigate={handleSelectTab}
           />
-        )}
+        </div>
 
-        {activeTab === 'categories' && (
-          <Suspense fallback={<ViewLoadingFallback />}>
+        {visitedTabs.categories && (
+          <div hidden={activeTab !== 'categories'}>
             <CategoriesView
               cards={visibleCards}
               progressMap={progressMap}
               testCardLimit={settings.testCardLimit}
               gymQuestionIds={validGymQuestionIds}
               inboxCardIds={inboxCardIds}
+              nowMs={nowMs}
               onStartCustomSession={launchSession}
-              onOpenBrowser={(opts) =>
-                setDeckBrowserState({
-                  filter: opts?.filter ?? 'ALL',
-                  categoryId: opts?.categoryId ?? null,
-                  subcategoryId: opts?.subcategoryId ?? null,
-                })
-              }
+              onOpenBrowser={handleOpenCategoriesBrowser}
             />
-          </Suspense>
+          </div>
         )}
 
-        {activeTab === 'progress' && (
-          <Suspense fallback={<ViewLoadingFallback />}>
+        {visitedTabs.progress && (
+          <div hidden={activeTab !== 'progress'}>
             <ProgressView
               cards={visibleCards}
               levels={levels}
               progressMap={progressMap}
               dailyStats={dailyStats}
               dailyGoal={settings.dailyGoal}
+              nowMs={nowMs}
               onStartDifficultSession={handleStartDifficultSession}
             />
-          </Suspense>
+          </div>
         )}
 
-        {activeTab === 'settings' && (
-          <Suspense fallback={<ViewLoadingFallback />}>
+        {visitedTabs.settings && (
+          <div hidden={activeTab !== 'settings'}>
             <SettingsView
               settings={settings}
               totalCardsCount={visibleCards.length}
               hiddenCardsCount={hiddenCardIds.length}
               customCardsCount={customCards.length}
               onUpdateSettings={handleUpdateSettings}
-              onOpenScope={() => setShowScopeSheet(true)}
+              onOpenScope={handleOpenScope}
               onImportCards={handleImportCards}
-              onOpenDeckBrowser={(filter = 'ALL') =>
-                setDeckBrowserState({ filter, categoryId: null, subcategoryId: null })
-              }
+              onOpenDeckBrowser={handleOpenSettingsBrowser}
               onExportBackup={handleExportBackup}
               onRestoreBackup={handleRestoreBackup}
               onResetProgress={handleResetProgress}
             />
-          </Suspense>
+          </div>
         )}
       </PageSwiper>
 
       <MobileBottomNav
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         inboxCount={inboxCardIds.length}
       />
       <OfflineIndicator />
 
       {showScopeSheet && (
-        <Suspense fallback={null}>
-          <ScopeSheet
-            cards={visibleCards}
-            progressMap={progressMap}
-            todayRecord={todayRecord}
-            buriedCardIds={todayBuriedSet}
-            settings={settings}
-            onUpdateSettings={handleUpdateSettings}
-            onClose={() => setShowScopeSheet(false)}
-          />
-        </Suspense>
+        <ScopeSheet
+          cards={visibleCards}
+          liveQueue={studyQueue}
+          settings={settings}
+          onUpdateSettings={handleUpdateSettings}
+          onClose={handleCloseScope}
+        />
       )}
 
       {showQuickAdd && (
-        <Suspense fallback={null}>
-          <QuickAddWordModal
-            categories={availableCategories}
-            existingCards={allCards}
-            gymQuestionIds={gymQuestionSet}
-            onToggleGymQuestion={handleToggleGymQuestion}
-            onSave={handleQuickAddWord}
-            onClose={() => setShowQuickAdd(false)}
-          />
-        </Suspense>
+        <QuickAddWordModal
+          categories={availableCategories}
+          existingCards={allCards}
+          gymQuestionIds={gymQuestionSet}
+          onToggleGymQuestion={handleToggleGymQuestion}
+          onSave={handleQuickAddWord}
+          onClose={handleCloseQuickAdd}
+        />
       )}
 
       {deckBrowserState !== null && (
-        <Suspense fallback={null}>
-          <DeckBrowserModal
-            cards={allCards}
-            categories={availableCategories}
-            progressMap={progressMap}
-            hiddenCardIds={hiddenSet}
-            gymQuestionIds={gymQuestionSet}
-            overriddenCardIds={overriddenSet}
-            initialFilter={deckBrowserState.filter}
-            initialCategory={deckBrowserState.categoryId ?? null}
-            initialSubcategory={deckBrowserState.subcategoryId ?? null}
-            speechRate={settings.speechRate}
-            onAddCustomCard={handleAddCustomCard}
-            onDeleteCustomCard={handleDeleteCustomCard}
-            onToggleHideCard={handleToggleHideCard}
-            onToggleGymQuestion={handleToggleGymQuestion}
-            onSaveCardOverride={handleSaveCardOverride}
-            onResetCardOverride={handleResetCardOverride}
-            onStartStudySession={launchSession}
-            onClose={() => setDeckBrowserState(null)}
-          />
-        </Suspense>
+        <DeckBrowserModal
+          cards={allCards}
+          categories={availableCategories}
+          progressMap={progressMap}
+          hiddenCardIds={hiddenSet}
+          gymQuestionIds={gymQuestionSet}
+          overriddenCardIds={overriddenSet}
+          initialFilter={deckBrowserState.filter}
+          initialCategory={deckBrowserState.categoryId ?? null}
+          initialSubcategory={deckBrowserState.subcategoryId ?? null}
+          speechRate={settings.speechRate}
+          onAddCustomCard={handleAddCustomCard}
+          onDeleteCustomCard={handleDeleteCustomCard}
+          onToggleHideCard={handleToggleHideCard}
+          onToggleGymQuestion={handleToggleGymQuestion}
+          onSaveCardOverride={handleSaveCardOverride}
+          onResetCardOverride={handleResetCardOverride}
+          onStartStudySession={launchSession}
+          onClose={handleCloseDeckBrowser}
+        />
       )}
     </div>
   );

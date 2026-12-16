@@ -1,13 +1,11 @@
 import React, { useEffect, useMemo } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { matchesStudyScope } from '../domain/commonTerms';
-import { buildStudyQueue } from '../domain/srs';
+import type { StudyQueueSummary } from '../domain/srs';
 import { getCategorySection, getCategorySortOrder } from '../domain/subcategories';
 import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
 import type {
   Card,
-  CardProgress,
-  DayRecord,
   Discipline,
   KruccoSettings,
   LevelNumber,
@@ -16,9 +14,7 @@ import type {
 
 interface ScopeSheetProps {
   cards: Card[];
-  progressMap: Record<string, CardProgress>;
-  todayRecord: DayRecord;
-  buriedCardIds?: Set<string>;
+  liveQueue: StudyQueueSummary;
   settings: KruccoSettings;
   onUpdateSettings: (patch: Partial<KruccoSettings>) => void;
   onClose: () => void;
@@ -39,9 +35,7 @@ const LEVEL_OPTIONS: Array<{ level: LevelNumber; short: string; label: string }>
 
 export const ScopeSheet: React.FC<ScopeSheetProps> = ({
   cards,
-  progressMap,
-  todayRecord,
-  buriedCardIds,
+  liveQueue,
   settings,
   onUpdateSettings,
   onClose,
@@ -122,14 +116,6 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
     }
     return sections;
   }, [cards, settings.activeDisciplines, settings.onlyCommonMagWag, settings.activeLevels]);
-
-  const liveQueue = useMemo(
-    () =>
-      buildStudyQueue(cards, progressMap, settings, todayRecord, Date.now(), {
-        buriedCardIds,
-      }),
-    [cards, progressMap, settings, todayRecord, buriedCardIds]
-  );
 
   const isFiltered =
     settings.onlyCommonMagWag ||
@@ -257,7 +243,7 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
       aria-labelledby="scope-sheet-title"
       data-testid="scope-sheet"
       style={backdropStyle}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
