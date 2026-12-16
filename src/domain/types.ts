@@ -56,10 +56,21 @@ export interface CardProgress {
   lastReviewedAt: number | null;
 }
 
+export interface RatingCounts {
+  again: number;
+  hard: number;
+  good: number;
+  easy: number;
+}
+
 export interface DayRecord {
   reviewed: number;
   newLearned: number;
   passed: number;
+  /** Distinct card IDs studied on this local date (optional for backward compatibility) */
+  studiedCardIds?: string[];
+  /** Per-button press counts for this local date (optional for backward compatibility) */
+  ratings?: RatingCounts;
 }
 
 export type DailyStatsMap = Record<string, DayRecord>;

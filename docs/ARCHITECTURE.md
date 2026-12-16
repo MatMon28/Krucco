@@ -16,12 +16,15 @@ localStorage (hiddenCardIds)   ────────────────�
                                                         ┌──────────────────────────┼───────────────────────┐
                                                         ▼                          ▼                       ▼
                                                 buildStudyQueue()          CategoriesView             ProgressView
-                                               (LearnHome + Scope)   (Groups, Browse, Tests)     (Editable Stats & 14d)
+                                               (LearnHome + Scope)   (Groups, Browse, Tests)     (Analytics & Forecasts)
 ```
 
-## 2. Bundled Datasets (1,112 Official Terms)
+## 2. Bundled Datasets & Fast Startup (1,112 Official Terms)
 
-Loaded in parallel on startup in `src/App.tsx` and precached offline by Workbox (`vite.config.ts`):
+Loaded via `src/domain/officialDeckLoader.ts`, cached in `src/domain/deckCache.ts`, and precached offline by Workbox (`vite.config.ts`):
+- **Repeat opens (0ms hydration)**: Normalized `bundledCards` and `levels` are cached under `krucco_official_deck_cache_v1` keyed by a hash fingerprint (`OFFICIAL_DECK_CACHE_VERSION`) of the 4 official JSON files, hydrating synchronously on frame 0 with zero network fetches and zero splash screen.
+- **Cold first-ever opens**: `index.html` starts fetching the 4 bundled JSON files during HTML parse (only when cache is absent), Google Fonts load non-blocking (`media="print" onload`), and `LearnHome` renders immediately with a quiet loading button state while the 4 parallel fetches finish.
+- **Code-splitting**: `App.tsx` lazy-loads `FlashcardSession`, `CategoriesView`, `ProgressView`, `SettingsView`, `DeckBrowserModal`, `ScopeSheet`, and `QuickAddWordModal` (`vite.config.ts` splits `react-vendor` separately), then idle-prefetches `FlashcardSession` and registers the PWA service worker after first paint.
 
 | File | Track (`discipline`) | Count | Notes |
 | --- | --- | ---: | --- |
@@ -72,19 +75,41 @@ All 25 official bundled categories are organized into 5 expandable thematic grou
 
 Pure gesture thresholds and directional intent helpers modeled on smooth spring/swipe physics (`swipeCommitDistance`, `cardSwipeCommitDistance`, `cardSwipeDeepDistance`, `resolveCardSwipePreview`, `shouldCommitHorizontalSwipe`, `shouldDismissSheet`, `resolveCardSwipeAction`, `applyEdgeResistance`). In SRS mode, revealed-card horizontal drags support progressive 4-tier selection (`Hard → Again` left, `Good → Easy` right; fast left flicks commit `Again`, fast right flicks commit `Good`), while Test mode stays 2-tier (`Missed` / `Got it`). Kept React-free for direct unit testing alongside `src/utils/pagePosition.ts` (zero-rerender fractional swipe position store) and `src/utils/haptics.ts` (`navigator.vibrate` tactile feedback).
 
+### Study Analytics (`src/domain/analytics.ts`)
+
+Pure, React-free analytics helpers separating **unique cards studied** (`studiedCardIds`) from **total review repetitions** (`reviewed`) and tracking exact per-button presses (`ratings: { again, hard, good, easy }`):
+- `recordReviewInDailyStats()` & `undoReviewInDailyStats()`: update daily counts and `studiedCardIds` cleanly while preserving exact Undo semantics.
+- `getDayUniqueCardIds()` & `getDayUniqueCardCount()`: combine persisted `studiedCardIds` with cards whose `progressMap[id].lastReviewedAt` falls on that local date so existing history upgrades cleanly without losing today's unique card count.
+- `resolveDateRange()` & `computePeriodAnalytics()`: aggregate `Day`, `Week`, `Month`, and `Custom` date ranges into unique cards, total reviews, answer-button totals/percentages, recall rate, active days, and adaptive chart buckets (daily for `<= 31d`, weekly for `32–140d`, monthly for `> 140d`).
+- `computeLongestStreak()` & `computeDeckHealth()`: compute best streak, average ease, average review interval, total lapses, and total study days.
+
+### German-Aware Search & Duplicate Detection (`src/domain/search.ts`)
+
+Pure, React-free text matching and formatting utilities:
+- `normalizeSearchBase()` & `normalizeGermanFolded()`: fold German umlauts and `ß` (`ä↔a/ae`, `ö↔o/oe`, `ü↔u/ue`, `ß↔ss`) so keyboards without umlauts match official German vocabulary effortlessly.
+- `matchesCardSearch(card, query)`: multi-token search across German/English terms, categories, abbreviations, usage examples, explanations, notes, and `CH`/`AT` regional markers.
+- `findSimilarCards(cards, german, english)`: article- and umlaut-insensitive duplicate detector powering Quick Add's inline "Already in deck" check.
+- `formatSessionDuration(ms)`: compact elapsed duration formatter for session and test completion summaries.
+
+### Startup Deck Cache & Smart Practice Ahead (`src/domain/deckCache.ts`)
+
+- `loadCachedOfficialDeck()` & `saveCachedOfficialDeck()`: versioned, quota-safe `localStorage` cache for normalized official cards and level metadata.
+- `selectPracticeAheadIds()`: powers **Practice Extra Cards** when today's queue is caught up by pulling any capped due/new cards first, then prioritizing in-scope non-buried studied cards by soonest `dueAt` (breaking ties by lowest `easeFactor` and most `lapses`), followed by unseen cards.
+
 ## 4. Persistence & Backup Schema (`src/domain/storage.ts`)
 
 | `localStorage` Key | Type | Purpose |
 | --- | --- | --- |
 | `krucco_settings_v1` | `KruccoSettings` | Theme, accent, font size, SM-2 params, limits, `testCardLimit`, `onlyCommonMagWag`, `direction` (`en-de`/`de-en`/`mixed`), scope, audio, display, `enableSwipeGestures`, and `enableHaptics` toggles |
 | `krucco_progress_v1` | `Record<string, CardProgress>` | Per-card SM-2 state, ease, due timestamp, reps, lapses |
-| `krucco_daily_stats_v1` | `DailyStatsMap` | Local-date keyed `{ reviewed, newLearned, passed }` counts for daily ring, streak, and 14-day chart |
+| `krucco_daily_stats_v1` | `DailyStatsMap` | Local-date keyed `{ reviewed, newLearned, passed, studiedCardIds?, ratings? }` tracking repetitions, unique cards studied, and `again`/`hard`/`good`/`easy` button presses for the daily ring, streak, and timeframe analytics |
 | `krucco_custom_cards_v1` | `Card[]` | User-added or imported custom vocabulary cards |
 | `krucco_hidden_cards_v1` | `string[]` | Card IDs permanently suspended/hidden by the user |
 | `krucco_buried_cards_v1` | `BuriedCardsMap` | Card IDs buried for today (`cardId -> YYYY-MM-DD`); expired dates are pruned automatically on load |
 | `krucco_card_notes_v1` | `CardNotesMap` | Personal mnemonics / coaching notes keyed by `cardId` |
 | `krucco_gym_questions_v1` | `string[]` | Card IDs saved to the **"Ask in the gym"** folder for translation confirmation at training |
 | `krucco_card_overrides_v1` | `CardOverridesMap` | Non-destructive per-card edits overlaid on bundled cards (supports restoring the original anytime) |
+| `krucco_official_deck_cache_v1` | `CachedOfficialDeck` | Versioned normalized cache of the 1,112 official bundled terms for instant repeat startup (auto-regenerated on miss/version bump) |
 
 JSON backups (`BackupPayload`, `version: 1`, `app: 'Krucco'`) bundle `settings`, `progress`, `dailyStats`, `customCards`, and optional `hiddenCardIds`, `cardNotes`, `gymQuestionCardIds`, and `cardOverrides` (backward-compatible with earlier v1 backups).
 

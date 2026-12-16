@@ -25,6 +25,7 @@ import {
   resolveCardSwipePreview,
   shouldCommitHorizontalSwipe,
 } from '../domain/gestures';
+import { formatSessionDuration } from '../domain/search';
 import {
   createInitialProgress,
   formatIntervalMinutes,
@@ -54,6 +55,7 @@ export type UndoSnapshot =
       cardId: string;
       prevProgress: CardProgress | undefined;
       wasNew: boolean;
+      wasFirstCardToday?: boolean;
       rating: Rating;
       dateKey: string;
       prevQueue: string[];
@@ -72,6 +74,13 @@ export type UndoSnapshot =
       prevQueue: string[];
       prevCompletedCount: number;
       prevRevealed: boolean;
+    }
+  | {
+      kind: 'test';
+      cardId: string;
+      correct: boolean;
+      prevQueue: string[];
+      prevCompletedCount: number;
     };
 
 interface FlashcardSessionProps {
@@ -91,12 +100,14 @@ interface FlashcardSessionProps {
     intervalMinutes: number;
     prevProgress: CardProgress | undefined;
     wasNew: boolean;
+    wasFirstCardToday?: boolean;
     dateKey: string;
   };
   onUndoSrs: (snapshot: {
     cardId: string;
     prevProgress: CardProgress | undefined;
     wasNew: boolean;
+    wasFirstCardToday?: boolean;
     rating: Rating;
     dateKey: string;
   }) => void;
@@ -196,12 +207,18 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     good: 0,
     easy: 0,
   });
+  const sessionStartedAtRef = useRef<number>(Date.now());
+  const [sessionFinishedAt, setSessionFinishedAt] = useState<number | null>(null);
 
   const todayKey = useMemo(() => getLocalDateKey(), []);
   const isTestMode = session.mode === 'category-test';
   const currentCardId = queue[0];
   const currentCard = currentCardId ? cardsById.get(currentCardId) : undefined;
   const speechAvailable = isSpeechSupported();
+  const currentDirection = useMemo(
+    () => (currentCard ? resolveCardDirection(currentCard.id, settings.direction, todayKey) : 'en-de'),
+    [currentCard, settings.direction, todayKey]
+  );
 
   const rawProgress = currentCardId ? progressMap[currentCardId] : undefined;
   const currentProgress = useMemo(() => {
@@ -274,14 +291,18 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   useEffect(() => {
     if (!currentCard && completedCount > 0) {
       haptic('success');
+      setSessionFinishedAt((prev) => prev ?? Date.now());
     }
   }, [currentCard, completedCount]);
 
   useEffect(() => {
-    if (revealed && settings.autoPlayAudio && currentCard) {
+    if (!settings.autoPlayAudio || !currentCard) return;
+    if (currentDirection === 'de-en' && !revealed) {
+      handleSpeakMain();
+    } else if (currentDirection === 'en-de' && revealed) {
       handleSpeakMain();
     }
-  }, [revealed, settings.autoPlayAudio, currentCard, handleSpeakMain]);
+  }, [revealed, settings.autoPlayAudio, currentCard, currentDirection, handleSpeakMain]);
 
   const handleReveal = useCallback(() => {
     if (!revealed && currentCard) {
@@ -367,6 +388,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
           cardId: currentCardId,
           prevProgress: res.prevProgress,
           wasNew: res.wasNew,
+          wasFirstCardToday: res.wasFirstCardToday,
           rating,
           dateKey: res.dateKey,
           prevQueue: queue,
@@ -435,10 +457,24 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       return;
     }
 
+    if (last.kind === 'test') {
+      if (last.correct) {
+        setTestCorrectIds((prev) => prev.slice(0, -1));
+      } else {
+        setTestMissedIds((prev) => prev.slice(0, -1));
+      }
+      setUndoStack((prev) => prev.slice(0, -1));
+      setQueue(last.prevQueue);
+      setCompletedCount(last.prevCompletedCount);
+      setRevealed(true);
+      return;
+    }
+
     onUndoSrs({
       cardId: last.cardId,
       prevProgress: last.prevProgress,
       wasNew: last.wasNew,
+      wasFirstCardToday: last.wasFirstCardToday,
       rating: last.rating,
       dateKey: last.dateKey,
     });
@@ -454,13 +490,24 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   }, [undoStack, onUndoSrs, onUnhideCard, onUnburyCard]);
 
   const handleTestAnswer = useCallback(
-    (correct: boolean) => {
+    (correct: boolean, viaSwipe = false) => {
       if (!currentCardId || !revealed) return;
       stopSpeech();
       haptic(correct ? 'medium' : 'warning');
       setSpeakingTarget(null);
       setCardDragX(0);
       setCardDragging(false);
+
+      setUndoStack((prev) => [
+        ...prev.slice(-19),
+        {
+          kind: 'test',
+          cardId: currentCardId,
+          correct,
+          prevQueue: queue,
+          prevCompletedCount: completedCount,
+        },
+      ]);
 
       if (correct) {
         setTestCorrectIds((prev) => [...prev, currentCardId]);
@@ -470,8 +517,12 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       setCompletedCount((c) => c + 1);
       setRevealed(false);
       setQueue((prev) => prev.slice(1));
+
+      if (viaSwipe) {
+        showUndoToast(correct ? 'Marked Got it' : 'Marked Missed');
+      }
     },
-    [currentCardId, revealed]
+    [currentCardId, revealed, queue, completedCount, showUndoToast]
   );
 
   // Card pointer gestures: swipe up to reveal (unrevealed), swipe right=Good / left=Again (revealed)
@@ -618,8 +669,8 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       else if (action === 'hard') handleSrsAnswer('hard', true);
       else if (action === 'good') handleSrsAnswer('good', true);
       else if (action === 'easy') handleSrsAnswer('easy', true);
-      else if (action === 'got-it') handleTestAnswer(true);
-      else if (action === 'missed') handleTestAnswer(false);
+      else if (action === 'got-it') handleTestAnswer(true, true);
+      else if (action === 'missed') handleTestAnswer(false, true);
     },
     [revealed, isTestMode, handleSrsAnswer, handleTestAnswer]
   );
@@ -731,6 +782,10 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
         ? Math.round((testCorrectIds.length / totalAnswered) * 100)
         : null;
 
+    const elapsedLabel = formatSessionDuration(
+      (sessionFinishedAt ?? Date.now()) - sessionStartedAtRef.current
+    );
+
     return (
       <main className="min-h-[100svh] flex flex-col items-center justify-center px-5 py-10">
         <div className="w-full max-w-md rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-7 text-center">
@@ -740,10 +795,10 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
           <h1 className="mt-4 font-display text-2xl font-bold text-[var(--text-primary)]">
             {isTestMode ? 'Test Complete' : 'Session Complete'}
           </h1>
-          <p className="mt-1.5 text-sm text-[var(--text-muted)] tabular-nums">
+          <p className="mt-1.5 text-sm text-[var(--text-muted)] tabular-nums" data-testid="session-complete-summary">
             {isTestMode
-              ? `${testCorrectIds.length} of ${totalAnswered} correct (${accuracy ?? 0}%)`
-              : `${completedCount} cards completed · ${totalAnswered} reviews`}
+              ? `${testCorrectIds.length} of ${totalAnswered} correct (${accuracy ?? 0}%) · ${elapsedLabel}`
+              : `${completedCount} ${completedCount === 1 ? 'card' : 'cards'} · ${totalAnswered} ${totalAnswered === 1 ? 'review' : 'reviews'} · ${elapsedLabel}`}
           </p>
 
           {!isTestMode && (
@@ -823,7 +878,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     );
   }
 
-  const resolvedDirection = resolveCardDirection(currentCard.id, settings.direction, todayKey);
+  const resolvedDirection = currentDirection;
   const promptText = resolvedDirection === 'en-de' ? currentCard.english : currentCard.german;
   const answerText = resolvedDirection === 'en-de' ? currentCard.german : currentCard.english;
   const isSentenceCard = currentCard.kind === 'sentence' || promptText.length > 52 || answerText.length > 52;
@@ -900,7 +955,10 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
           )}
           <button
             type="button"
-            onClick={() => onToggleGymQuestion(currentCard.id)}
+            onClick={() => {
+              haptic('light');
+              onToggleGymQuestion(currentCard.id);
+            }}
             aria-pressed={currentIsGymQuestion}
             aria-label={
               currentIsGymQuestion

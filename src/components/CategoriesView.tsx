@@ -275,8 +275,24 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
           <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Categories
           </h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-[var(--text-muted)] tabular-nums">
-            {filteredCards.length} terms · {studiedInFilter.length} studied
+          <p className="mt-0.5 flex items-center gap-2 text-xs sm:text-sm text-[var(--text-muted)] tabular-nums">
+            <span>
+              {filteredCards.length} terms · {studiedInFilter.length} studied
+            </span>
+            {(trackFilter !== 'ALL' || levelFilter !== 'ALL') && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  setTrackFilter('ALL');
+                  setLevelFilter('ALL');
+                }}
+                data-testid="categories-reset-filters-btn"
+                className="font-semibold text-[var(--accent)] hover:underline cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
           </p>
         </div>
         <button
@@ -330,7 +346,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
           <button
             type="button"
             onClick={() => onOpenBrowser({ filter: 'INBOX', categoryId: null, subcategoryId: null })}
-            className="rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] min-h-[40px] whitespace-nowrap cursor-pointer shrink-0"
+            className="rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] min-h-[44px] whitespace-nowrap cursor-pointer shrink-0"
           >
             Finish
           </button>
@@ -370,7 +386,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
             onClick={() =>
               onOpenBrowser({ filter: 'ASK_GYM', categoryId: null, subcategoryId: null })
             }
-            className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[40px] whitespace-nowrap cursor-pointer"
+            className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[44px] whitespace-nowrap cursor-pointer"
           >
             Browse
           </button>
@@ -384,7 +400,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                   cardIds: gymQuestionIds,
                 })
               }
-              className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] min-h-[40px] whitespace-nowrap cursor-pointer"
+              className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] min-h-[44px] whitespace-nowrap cursor-pointer"
             >
               Study
             </button>
@@ -586,7 +602,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                       }
                       aria-label={`Study ${section.title}`}
                       data-testid={`study-section-${section.id}`}
-                      className="rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-40 min-h-[40px] whitespace-nowrap cursor-pointer"
+                      className="rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-40 min-h-[44px] whitespace-nowrap cursor-pointer"
                     >
                       Study
                     </button>
@@ -607,7 +623,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                       }
                       aria-label={`Test ${section.title}`}
                       data-testid={`test-section-${section.id}`}
-                      className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px] whitespace-nowrap cursor-pointer"
+                      className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px] whitespace-nowrap cursor-pointer"
                     >
                       Test
                     </button>
@@ -704,7 +720,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                               })
                             }
                             aria-label={`Study ${group.nameEn}`}
-                            className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] disabled:opacity-40 min-h-[40px] whitespace-nowrap cursor-pointer"
+                            className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] disabled:opacity-40 min-h-[44px] whitespace-nowrap cursor-pointer"
                           >
                             Study
                           </button>
@@ -724,7 +740,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                               })
                             }
                             aria-label={`Test ${group.nameEn}`}
-                            className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px] whitespace-nowrap cursor-pointer"
+                            className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px] whitespace-nowrap cursor-pointer"
                           >
                             Test
                           </button>
@@ -736,7 +752,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                         <div
                           id={`subcategories-${group.id}`}
                           data-testid={`subcategories-panel-${group.id}`}
-                          className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/75 divide-y divide-[var(--border-subtle)]/80 border-l-2 border-l-[var(--accent)]/40"
+                          className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/75 divide-y divide-[var(--border-subtle)]/80"
                         >
                           {group.subcategories.map((sub) => {
                             const subMasteryPct =
@@ -790,7 +806,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                                     }
                                     aria-label={`Study ${sub.name}`}
                                     data-testid={`study-subcategory-${sub.id}`}
-                                    className="rounded-lg bg-[var(--accent-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] disabled:opacity-40 min-h-[38px] whitespace-nowrap cursor-pointer"
+                                    className="rounded-lg bg-[var(--accent-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] disabled:opacity-40 min-h-[42px] whitespace-nowrap cursor-pointer"
                                   >
                                     Study
                                   </button>
@@ -811,7 +827,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                                     }
                                     aria-label={`Test ${sub.name}`}
                                     data-testid={`test-subcategory-${sub.id}`}
-                                    className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed min-h-[38px] whitespace-nowrap cursor-pointer"
+                                    className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed min-h-[42px] whitespace-nowrap cursor-pointer"
                                   >
                                     Test
                                   </button>

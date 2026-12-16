@@ -1,20 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { registerSW } from 'virtual:pwa-register';
-import { CategoriesView } from './components/CategoriesView';
-import { DeckBrowserModal, type BrowserFilter } from './components/DeckBrowserModal';
-import { FlashcardSession } from './components/FlashcardSession';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import type { BrowserFilter } from './components/DeckBrowserModal';
 import { LearnHome } from './components/LearnHome';
 import { DesktopTopBar, MobileBottomNav, OfflineIndicator } from './components/Navigation';
 import { PageSwiper } from './components/PageSwiper';
-import { ProgressView } from './components/ProgressView';
-import { QuickAddWordModal, type CategoryOption } from './components/QuickAddWordModal';
-import { ScopeSheet } from './components/ScopeSheet';
-import { SettingsView } from './components/SettingsView';
+import type { CategoryOption } from './components/QuickAddWordModal';
 import { setHapticsEnabled } from './utils/haptics';
-import { matchesStudyScope } from './domain/commonTerms';
-import { applyCardOverrides, isInboxCard, mergeCards, normalizeFigDataset } from './domain/importer';
 import {
-  applyBulkCardStatus,
+  getDayUniqueCardCount,
+  recordReviewInDailyStats,
+  undoReviewInDailyStats,
+} from './domain/analytics';
+import { loadCachedOfficialDeck, selectPracticeAheadIds } from './domain/deckCache';
+import { applyCardOverrides, isInboxCard, mergeCards } from './domain/importer';
+import { preloadOfficialDecks } from './domain/officialDeckLoader';
+import {
   buildStudyQueue,
   computeStreak,
   createInitialProgress,
@@ -22,9 +21,7 @@ import {
   getTodayRecord,
   isCardLearning,
   isCardMastered,
-  sanitizeDayRecord,
   scheduleCard,
-  type BulkCardTargetStatus,
 } from './domain/srs';
 import {
   createBackupPayload,
@@ -63,11 +60,28 @@ import type {
   Rating,
 } from './domain/types';
 
-const BASE_URL = import.meta.env.BASE_URL || './';
-const MAG_VOCAB_URL = `${BASE_URL}assets/aistudio/mag_german_english_vocab_951ec2a7.json`;
-const WAG_VOCAB_URL = `${BASE_URL}assets/aistudio/wag_german_english_vocab_6e0f3446.json`;
-const BODY_VOCAB_URL = `${BASE_URL}assets/aistudio/body_conditioning_pain_german_english_f08eeb05.json`;
-const HALL_VOCAB_URL = `${BASE_URL}assets/aistudio/gym_hall_cues_conditioning_german_english_ce79538b.json`;
+// Lazy-load secondary tabs, active session, and modals so Learn Home parses & paints as fast as possible
+const loadFlashcardSession = () =>
+  import('./components/FlashcardSession').then((m) => ({ default: m.FlashcardSession }));
+const FlashcardSession = lazy(loadFlashcardSession);
+const CategoriesView = lazy(() =>
+  import('./components/CategoriesView').then((m) => ({ default: m.CategoriesView }))
+);
+const ProgressView = lazy(() =>
+  import('./components/ProgressView').then((m) => ({ default: m.ProgressView }))
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const DeckBrowserModal = lazy(() =>
+  import('./components/DeckBrowserModal').then((m) => ({ default: m.DeckBrowserModal }))
+);
+const ScopeSheet = lazy(() =>
+  import('./components/ScopeSheet').then((m) => ({ default: m.ScopeSheet }))
+);
+const QuickAddWordModal = lazy(() =>
+  import('./components/QuickAddWordModal').then((m) => ({ default: m.QuickAddWordModal }))
+);
 
 const DARK_THEME_COLORS: Record<KruccoSettings['accent'], string> = {
   rose: '#141316',
@@ -85,11 +99,46 @@ const LIGHT_THEME_COLORS: Record<KruccoSettings['accent'], string> = {
 
 const APP_TABS: readonly AppTab[] = ['learn', 'categories', 'progress', 'settings'];
 
+function ViewLoadingFallback() {
+  return (
+    <div className="min-h-[50svh] flex items-center justify-center px-6">
+      <div
+        aria-label="Loading view"
+        className="h-5 w-5 rounded-full border-2 border-[var(--border-strong)] border-t-[var(--accent)] animate-spin"
+      />
+    </div>
+  );
+}
+
 export default function App() {
-  const [bundledCards, setBundledCards] = useState<Card[]>([]);
-  const [levels, setLevels] = useState<LevelMeta[]>([]);
-  const [loadingDeck, setLoadingDeck] = useState(true);
-  const [deckError, setDeckError] = useState<string | null>(null);
+  // Synchronously hydrate from versioned localStorage cache on repeat opens (0ms loading screen)
+  const [officialDeck, setOfficialDeck] = useState<{
+    cards: Card[];
+    levels: LevelMeta[];
+    loading: boolean;
+    error: string | null;
+  }>(() => {
+    const cached = loadCachedOfficialDeck();
+    if (cached) {
+      return {
+        cards: cached.cards,
+        levels: cached.levels,
+        loading: false,
+        error: null,
+      };
+    }
+    return {
+      cards: [],
+      levels: [],
+      loading: true,
+      error: null,
+    };
+  });
+
+  const bundledCards = officialDeck.cards;
+  const levels = officialDeck.levels;
+  const loadingDeck = officialDeck.loading;
+  const deckError = officialDeck.error;
 
   const [settings, setSettings] = useState<KruccoSettings>(() => loadSettings());
   const [progressMap, setProgressMap] = useState<Record<string, CardProgress>>(() =>
@@ -107,6 +156,8 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<AppTab>('learn');
   const [activeSession, setActiveSession] = useState<ActiveSessionConfig | null>(null);
+  const [sessionNonce, setSessionNonce] = useState(0);
+  const [clockTick, setClockTick] = useState(() => Date.now());
   const [deckBrowserState, setDeckBrowserState] = useState<{
     filter: BrowserFilter;
     categoryId?: string | null;
@@ -115,69 +166,115 @@ export default function App() {
   const [showScopeSheet, setShowScopeSheet] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
 
+  const launchSession = useCallback((config: ActiveSessionConfig) => {
+    setSessionNonce((n) => n + 1);
+    setActiveSession(config);
+  }, []);
+
+  // Keep today's date key, streak, buried cards, and due learning cards fresh when returning to the PWA
+  useEffect(() => {
+    const refreshClock = () => {
+      if (document.visibilityState === 'visible') {
+        setClockTick(Date.now());
+      }
+    };
+    const intervalId = window.setInterval(refreshClock, 60_000);
+    window.addEventListener('focus', refreshClock);
+    document.addEventListener('visibilitychange', refreshClock);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshClock);
+      document.removeEventListener('visibilitychange', refreshClock);
+    };
+  }, []);
+
   useEffect(() => {
     setHapticsEnabled(settings.enableHaptics);
   }, [settings.enableHaptics]);
 
-  // Register offline service worker cleanly
+  // Defer offline service worker registration & FlashcardSession prefetch until after first paint
   useEffect(() => {
-    try {
-      registerSW({ immediate: true });
-    } catch {
-      // Ignore in non-SW test contexts
-    }
+    const scheduleIdle = (fn: () => void, fallbackMs: number) => {
+      if (typeof window.requestIdleCallback === 'function') {
+        const id = window.requestIdleCallback(fn, { timeout: fallbackMs * 2 });
+        return () => window.cancelIdleCallback(id);
+      }
+      const id = window.setTimeout(fn, fallbackMs);
+      return () => window.clearTimeout(id);
+    };
+
+    const cancelPrefetch = scheduleIdle(() => {
+      void loadFlashcardSession().catch(() => {});
+    }, 450);
+
+    const cancelSw = scheduleIdle(() => {
+      void import('virtual:pwa-register')
+        .then(({ registerSW }) => {
+          registerSW({ immediate: true });
+        })
+        .catch(() => {
+          // Ignore in non-SW test contexts
+        });
+    }, 1000);
+
+    return () => {
+      cancelPrefetch();
+      cancelSw();
+    };
   }, []);
 
-  // Load all 4 bundled German gymnastics decks (MAG, WAG, Body/Pain, and Gym Hall/Cues = 1,112 terms)
+  // Desktop quick-search shortcut (/ or Cmd/Ctrl+K) to open Card Browser immediately
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (activeSession || showScopeSheet || showQuickAdd || deckBrowserState !== null) return;
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isTyping) return;
+
+      const isSlash = e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey;
+      const isCmdK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
+      if (isSlash || isCmdK) {
+        e.preventDefault();
+        setDeckBrowserState({ filter: 'ALL', categoryId: null, subcategoryId: null });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeSession, showScopeSheet, showQuickAdd, deckBrowserState]);
+
+  // On cold first-ever open (cache miss), await the eagerly started official deck fetch
+  useEffect(() => {
+    if (!loadingDeck) return;
     let cancelled = false;
 
-    async function loadOfficialDecks() {
-      try {
-        const [magRes, wagRes, bodyRes, hallRes] = await Promise.all([
-          fetch(MAG_VOCAB_URL),
-          fetch(WAG_VOCAB_URL),
-          fetch(BODY_VOCAB_URL),
-          fetch(HALL_VOCAB_URL),
-        ]);
-        if (!magRes.ok || !wagRes.ok || !bodyRes.ok || !hallRes.ok) {
-          throw new Error('Could not load official vocabulary datasets.');
-        }
-        const [magJson, wagJson, bodyJson, hallJson] = await Promise.all([
-          magRes.json(),
-          wagRes.json(),
-          bodyRes.json(),
-          hallRes.json(),
-        ]);
+    void preloadOfficialDecks()
+      .then((loaded) => {
         if (cancelled) return;
+        setOfficialDeck({
+          cards: loaded.cards,
+          levels: loaded.levels,
+          loading: false,
+          error: null,
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setOfficialDeck((prev) => ({
+          ...prev,
+          loading: false,
+          error: err instanceof Error ? err.message : 'Failed to load vocabulary deck.',
+        }));
+      });
 
-        const mag = normalizeFigDataset(magJson, 'MAG');
-        const wag = normalizeFigDataset(wagJson, 'WAG');
-        const body = normalizeFigDataset(bodyJson, 'Both');
-        const hall = normalizeFigDataset(hallJson, 'Both');
-        const magWag = mergeCards(mag.cards, wag.cards).merged;
-        const withBody = mergeCards(magWag, body.cards).merged;
-        const mergedOfficial = mergeCards(withBody, hall.cards).merged;
-
-        setBundledCards(mergedOfficial);
-        setLevels(mag.levels.length > 0 ? mag.levels : wag.levels);
-        setDeckError(null);
-      } catch (err) {
-        if (!cancelled) {
-          setDeckError(err instanceof Error ? err.message : 'Failed to load vocabulary deck.');
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingDeck(false);
-        }
-      }
-    }
-
-    void loadOfficialDecks();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadingDeck]);
 
   // Sync theme (Light / Dark / System) and Accent onto <html> + <meta name="theme-color">
   useEffect(() => {
@@ -251,9 +348,13 @@ export default function App() {
     return map;
   }, [allCards]);
 
-  const nowMs = Date.now();
+  const nowMs = clockTick;
   const todayKey = getLocalDateKey(nowMs);
   const todayRecord = useMemo(() => getTodayRecord(dailyStats, nowMs), [dailyStats, nowMs]);
+  const todayCardsStudied = useMemo(
+    () => getDayUniqueCardCount(todayKey, dailyStats, progressMap),
+    [todayKey, dailyStats, progressMap]
+  );
   const streak = useMemo(() => computeStreak(dailyStats, nowMs), [dailyStats, nowMs]);
 
   const todayBuriedSet = useMemo(() => {
@@ -288,13 +389,13 @@ export default function App() {
     if (loadingDeck || activeSession || studyQueue.orderedIds.length === 0) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('autostart') === '1') {
-      setActiveSession({
+      launchSession({
         mode: 'srs',
         title: "Today's Session",
         cardIds: studyQueue.orderedIds,
       });
     }
-  }, [loadingDeck, activeSession, studyQueue.orderedIds]);
+  }, [loadingDeck, activeSession, studyQueue.orderedIds, launchSession]);
 
   const handleUpdateSettings = useCallback((patch: Partial<KruccoSettings>) => {
     setSettings((prev) => {
@@ -433,44 +534,44 @@ export default function App() {
     });
   }, []);
 
-  const handleStartDifficultSession = useCallback((cardIds: string[]) => {
-    if (cardIds.length === 0) return;
-    setActiveSession({
-      mode: 'filtered-srs',
-      title: 'Difficult Cards',
-      cardIds,
-    });
-  }, []);
+  const handleStartDifficultSession = useCallback(
+    (cardIds: string[]) => {
+      if (cardIds.length === 0) return;
+      launchSession({
+        mode: 'filtered-srs',
+        title: 'Difficult Cards',
+        cardIds,
+      });
+    },
+    [launchSession]
+  );
 
   const handleStartDailySession = useCallback(() => {
     if (studyQueue.orderedIds.length === 0) return;
-    setActiveSession({
+    launchSession({
       mode: 'srs',
       title: "Today's Session",
       cardIds: studyQueue.orderedIds,
     });
-  }, [studyQueue.orderedIds]);
+  }, [studyQueue.orderedIds, launchSession]);
 
   const handlePracticeAhead = useCallback(() => {
-    const extraQueue = buildStudyQueue(visibleCards, progressMap, settings, todayRecord, Date.now(), {
-      ignoreLimits: true,
-      buriedCardIds: todayBuriedSet,
-    });
-    const ids =
-      extraQueue.orderedIds.length > 0
-        ? extraQueue.orderedIds.slice(0, 15)
-        : visibleCards
-            .filter((c) => !todayBuriedSet.has(c.id) && matchesStudyScope(c, settings))
-            .slice(0, 15)
-            .map((c) => c.id);
-
+    const ids = selectPracticeAheadIds(
+      visibleCards,
+      progressMap,
+      settings,
+      todayRecord,
+      Date.now(),
+      todayBuriedSet,
+      15
+    );
     if (ids.length === 0) return;
-    setActiveSession({
+    launchSession({
       mode: 'filtered-srs',
       title: 'Extra Practice',
       cardIds: ids,
     });
-  }, [visibleCards, progressMap, settings, todayRecord, todayBuriedSet]);
+  }, [visibleCards, progressMap, settings, todayRecord, todayBuriedSet, launchSession]);
 
   const handleRateSrs = useCallback(
     (cardId: string, rating: Rating) => {
@@ -487,16 +588,17 @@ export default function App() {
       });
 
       const dateKey = getLocalDateKey(now);
+      const existingTodayIds = dailyStats[dateKey]?.studiedCardIds;
+      const wasFirstCardToday =
+        !Array.isArray(existingTodayIds) || !existingTodayIds.includes(cardId);
+
       setDailyStats((prev) => {
-        const existing = prev[dateKey] || { reviewed: 0, newLearned: 0, passed: 0 };
-        const nextStats: DailyStatsMap = {
-          ...prev,
-          [dateKey]: {
-            reviewed: existing.reviewed + 1,
-            newLearned: existing.newLearned + (wasNew ? 1 : 0),
-            passed: existing.passed + (rating === 'again' ? 0 : 1),
-          },
-        };
+        const { nextStats } = recordReviewInDailyStats(prev, {
+          dateKey,
+          cardId,
+          rating,
+          wasNew,
+        });
         saveDailyStats(nextStats);
         return nextStats;
       });
@@ -506,10 +608,11 @@ export default function App() {
         intervalMinutes: result.intervalMinutes,
         prevProgress: rawPrev,
         wasNew,
+        wasFirstCardToday,
         dateKey,
       };
     },
-    [progressMap, settings]
+    [progressMap, dailyStats, settings]
   );
 
   const handleUndoSrs = useCallback(
@@ -517,6 +620,7 @@ export default function App() {
       cardId: string;
       prevProgress: CardProgress | undefined;
       wasNew: boolean;
+      wasFirstCardToday?: boolean;
       rating: Rating;
       dateKey: string;
     }) => {
@@ -532,16 +636,13 @@ export default function App() {
       });
 
       setDailyStats((prev) => {
-        const existing = prev[snapshot.dateKey];
-        if (!existing) return prev;
-        const nextStats: DailyStatsMap = {
-          ...prev,
-          [snapshot.dateKey]: {
-            reviewed: Math.max(0, existing.reviewed - 1),
-            newLearned: Math.max(0, existing.newLearned - (snapshot.wasNew ? 1 : 0)),
-            passed: Math.max(0, existing.passed - (snapshot.rating === 'again' ? 0 : 1)),
-          },
-        };
+        const nextStats = undoReviewInDailyStats(prev, {
+          dateKey: snapshot.dateKey,
+          cardId: snapshot.cardId,
+          rating: snapshot.rating,
+          wasNew: snapshot.wasNew,
+          wasFirstCardToday: snapshot.wasFirstCardToday,
+        });
         saveDailyStats(nextStats);
         return nextStats;
       });
@@ -594,6 +695,39 @@ export default function App() {
     setCustomCards((prev) => {
       const next = prev.filter((c) => c.id !== cardId);
       saveCustomCards(next);
+      return next;
+    });
+    setProgressMap((prev) => {
+      if (!(cardId in prev)) return prev;
+      const next = { ...prev };
+      delete next[cardId];
+      saveProgressMap(next);
+      return next;
+    });
+    setHiddenCardIds((prev) => {
+      if (!prev.includes(cardId)) return prev;
+      const next = prev.filter((id) => id !== cardId);
+      saveHiddenCardIds(next);
+      return next;
+    });
+    setBuriedCards((prev) => {
+      if (!(cardId in prev)) return prev;
+      const next = { ...prev };
+      delete next[cardId];
+      saveBuriedCards(next);
+      return next;
+    });
+    setCardNotes((prev) => {
+      if (!(cardId in prev)) return prev;
+      const next = { ...prev };
+      delete next[cardId];
+      saveCardNotes(next);
+      return next;
+    });
+    setGymQuestionCardIds((prev) => {
+      if (!prev.includes(cardId)) return prev;
+      const next = prev.filter((id) => id !== cardId);
+      saveGymQuestionCardIds(next);
       return next;
     });
   }, []);
@@ -669,46 +803,7 @@ export default function App() {
     saveBuriedCards({});
   }, []);
 
-  const handleUpdateDayStats = useCallback(
-    (dateKey: string, input: { reviewed: number; passed: number; newLearned: number } | null) => {
-      setDailyStats((prev) => {
-        const nextStats: DailyStatsMap = { ...prev };
-        const clean = input ? sanitizeDayRecord(input) : null;
-        if (!clean) {
-          delete nextStats[dateKey];
-        } else {
-          nextStats[dateKey] = clean;
-        }
-        saveDailyStats(nextStats);
-        return nextStats;
-      });
-    },
-    []
-  );
-
-  const handleBulkUpdateCardsStatus = useCallback(
-    (cardIds: string[], target: BulkCardTargetStatus) => {
-      setProgressMap((prev) => {
-        const nextMap = applyBulkCardStatus(prev, cardIds, target, settings, Date.now());
-        saveProgressMap(nextMap);
-        return nextMap;
-      });
-    },
-    [settings]
-  );
-
-  if (loadingDeck) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-6 text-center">
-        <p className="font-display text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
-          Krucco
-        </p>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">Loading official FIG vocabulary…</p>
-      </div>
-    );
-  }
-
-  if (deckError) {
+  if (deckError && allCards.length === 0) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-6 text-center">
         <p className="font-display text-xl font-bold text-[var(--text-primary)]">
@@ -730,30 +825,35 @@ export default function App() {
   if (activeSession) {
     return (
       <>
-        <FlashcardSession
-          key={`${activeSession.title}-${activeSession.cardIds.length}-${activeSession.cardIds[0] || 'empty'}`}
-          session={activeSession}
-          cardsById={cardsById}
-          categories={availableCategories}
-          progressMap={progressMap}
-          cardNotes={cardNotes}
-          gymQuestionIds={gymQuestionSet}
-          overriddenCardIds={overriddenSet}
-          settings={settings}
-          onRateSrs={handleRateSrs}
-          onUndoSrs={handleUndoSrs}
-          onHideCard={handleHideCard}
-          onUnhideCard={handleUnhideCard}
-          onBuryCard={handleBuryCard}
-          onUnburyCard={handleUnburyCard}
-          onSaveCardNote={handleSaveCardNote}
-          onToggleGymQuestion={handleToggleGymQuestion}
-          onSaveCardOverride={handleSaveCardOverride}
-          onResetCardOverride={handleResetCardOverride}
-          onResetCard={handleResetSingleCard}
-          onClose={() => setActiveSession(null)}
-          onRestartSession={(next) => setActiveSession(next)}
-        />
+        <Suspense fallback={<ViewLoadingFallback />}>
+          <FlashcardSession
+            key={`session-${sessionNonce}`}
+            session={activeSession}
+            cardsById={cardsById}
+            categories={availableCategories}
+            progressMap={progressMap}
+            cardNotes={cardNotes}
+            gymQuestionIds={gymQuestionSet}
+            overriddenCardIds={overriddenSet}
+            settings={settings}
+            onRateSrs={handleRateSrs}
+            onUndoSrs={handleUndoSrs}
+            onHideCard={handleHideCard}
+            onUnhideCard={handleUnhideCard}
+            onBuryCard={handleBuryCard}
+            onUnburyCard={handleUnburyCard}
+            onSaveCardNote={handleSaveCardNote}
+            onToggleGymQuestion={handleToggleGymQuestion}
+            onSaveCardOverride={handleSaveCardOverride}
+            onResetCardOverride={handleResetCardOverride}
+            onResetCard={handleResetSingleCard}
+            onClose={() => {
+              setClockTick(Date.now());
+              setActiveSession(null);
+            }}
+            onRestartSession={launchSession}
+          />
+        </Suspense>
         <OfflineIndicator />
       </>
     );
@@ -765,7 +865,7 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onStartSession={handleStartDailySession}
-        hasCardsToStudy={studyQueue.orderedIds.length > 0}
+        hasCardsToStudy={!loadingDeck && studyQueue.orderedIds.length > 0}
         inboxCount={inboxCardIds.length}
       />
 
@@ -782,7 +882,8 @@ export default function App() {
       >
         {activeTab === 'learn' && (
           <LearnHome
-            todayReviewed={todayRecord.reviewed}
+            todayCardsStudied={todayCardsStudied}
+            todayReviewsCount={todayRecord.reviewed}
             dailyGoal={settings.dailyGoal}
             streak={streak}
             masteredCount={masteredCount}
@@ -791,6 +892,7 @@ export default function App() {
             inboxCount={inboxCardIds.length}
             queue={studyQueue}
             settings={settings}
+            isDeckLoading={loadingDeck}
             onStartSession={handleStartDailySession}
             onPracticeAhead={handlePracticeAhead}
             onOpenScope={() => setShowScopeSheet(true)}
@@ -803,53 +905,56 @@ export default function App() {
         )}
 
         {activeTab === 'categories' && (
-          <CategoriesView
-            cards={visibleCards}
-            progressMap={progressMap}
-            testCardLimit={settings.testCardLimit}
-            gymQuestionIds={validGymQuestionIds}
-            inboxCardIds={inboxCardIds}
-            onStartCustomSession={(config) => setActiveSession(config)}
-            onOpenBrowser={(opts) =>
-              setDeckBrowserState({
-                filter: opts?.filter ?? 'ALL',
-                categoryId: opts?.categoryId ?? null,
-                subcategoryId: opts?.subcategoryId ?? null,
-              })
-            }
-          />
+          <Suspense fallback={<ViewLoadingFallback />}>
+            <CategoriesView
+              cards={visibleCards}
+              progressMap={progressMap}
+              testCardLimit={settings.testCardLimit}
+              gymQuestionIds={validGymQuestionIds}
+              inboxCardIds={inboxCardIds}
+              onStartCustomSession={launchSession}
+              onOpenBrowser={(opts) =>
+                setDeckBrowserState({
+                  filter: opts?.filter ?? 'ALL',
+                  categoryId: opts?.categoryId ?? null,
+                  subcategoryId: opts?.subcategoryId ?? null,
+                })
+              }
+            />
+          </Suspense>
         )}
 
         {activeTab === 'progress' && (
-          <ProgressView
-            cards={visibleCards}
-            levels={levels}
-            progressMap={progressMap}
-            dailyStats={dailyStats}
-            dailyGoal={settings.dailyGoal}
-            onStartDifficultSession={handleStartDifficultSession}
-            onUpdateDailyGoal={(dailyGoal) => handleUpdateSettings({ dailyGoal })}
-            onUpdateDayStats={handleUpdateDayStats}
-            onBulkUpdateCardsStatus={handleBulkUpdateCardsStatus}
-          />
+          <Suspense fallback={<ViewLoadingFallback />}>
+            <ProgressView
+              cards={visibleCards}
+              levels={levels}
+              progressMap={progressMap}
+              dailyStats={dailyStats}
+              dailyGoal={settings.dailyGoal}
+              onStartDifficultSession={handleStartDifficultSession}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'settings' && (
-          <SettingsView
-            settings={settings}
-            totalCardsCount={visibleCards.length}
-            hiddenCardsCount={hiddenCardIds.length}
-            customCardsCount={customCards.length}
-            onUpdateSettings={handleUpdateSettings}
-            onOpenScope={() => setShowScopeSheet(true)}
-            onImportCards={handleImportCards}
-            onOpenDeckBrowser={(filter = 'ALL') =>
-              setDeckBrowserState({ filter, categoryId: null, subcategoryId: null })
-            }
-            onExportBackup={handleExportBackup}
-            onRestoreBackup={handleRestoreBackup}
-            onResetProgress={handleResetProgress}
-          />
+          <Suspense fallback={<ViewLoadingFallback />}>
+            <SettingsView
+              settings={settings}
+              totalCardsCount={visibleCards.length}
+              hiddenCardsCount={hiddenCardIds.length}
+              customCardsCount={customCards.length}
+              onUpdateSettings={handleUpdateSettings}
+              onOpenScope={() => setShowScopeSheet(true)}
+              onImportCards={handleImportCards}
+              onOpenDeckBrowser={(filter = 'ALL') =>
+                setDeckBrowserState({ filter, categoryId: null, subcategoryId: null })
+              }
+              onExportBackup={handleExportBackup}
+              onRestoreBackup={handleRestoreBackup}
+              onResetProgress={handleResetProgress}
+            />
+          </Suspense>
         )}
       </PageSwiper>
 
@@ -861,44 +966,55 @@ export default function App() {
       <OfflineIndicator />
 
       {showScopeSheet && (
-        <ScopeSheet
-          cards={visibleCards}
-          progressMap={progressMap}
-          todayRecord={todayRecord}
-          buriedCardIds={todayBuriedSet}
-          settings={settings}
-          onUpdateSettings={handleUpdateSettings}
-          onClose={() => setShowScopeSheet(false)}
-        />
+        <Suspense fallback={null}>
+          <ScopeSheet
+            cards={visibleCards}
+            progressMap={progressMap}
+            todayRecord={todayRecord}
+            buriedCardIds={todayBuriedSet}
+            settings={settings}
+            onUpdateSettings={handleUpdateSettings}
+            onClose={() => setShowScopeSheet(false)}
+          />
+        </Suspense>
       )}
 
       {showQuickAdd && (
-        <QuickAddWordModal
-          categories={availableCategories}
-          onSave={handleQuickAddWord}
-          onClose={() => setShowQuickAdd(false)}
-        />
+        <Suspense fallback={null}>
+          <QuickAddWordModal
+            categories={availableCategories}
+            existingCards={allCards}
+            gymQuestionIds={gymQuestionSet}
+            onToggleGymQuestion={handleToggleGymQuestion}
+            onSave={handleQuickAddWord}
+            onClose={() => setShowQuickAdd(false)}
+          />
+        </Suspense>
       )}
 
       {deckBrowserState !== null && (
-        <DeckBrowserModal
-          cards={allCards}
-          categories={availableCategories}
-          hiddenCardIds={hiddenSet}
-          gymQuestionIds={gymQuestionSet}
-          overriddenCardIds={overriddenSet}
-          initialFilter={deckBrowserState.filter}
-          initialCategory={deckBrowserState.categoryId ?? null}
-          initialSubcategory={deckBrowserState.subcategoryId ?? null}
-          speechRate={settings.speechRate}
-          onAddCustomCard={handleAddCustomCard}
-          onDeleteCustomCard={handleDeleteCustomCard}
-          onToggleHideCard={handleToggleHideCard}
-          onToggleGymQuestion={handleToggleGymQuestion}
-          onSaveCardOverride={handleSaveCardOverride}
-          onResetCardOverride={handleResetCardOverride}
-          onClose={() => setDeckBrowserState(null)}
-        />
+        <Suspense fallback={null}>
+          <DeckBrowserModal
+            cards={allCards}
+            categories={availableCategories}
+            progressMap={progressMap}
+            hiddenCardIds={hiddenSet}
+            gymQuestionIds={gymQuestionSet}
+            overriddenCardIds={overriddenSet}
+            initialFilter={deckBrowserState.filter}
+            initialCategory={deckBrowserState.categoryId ?? null}
+            initialSubcategory={deckBrowserState.subcategoryId ?? null}
+            speechRate={settings.speechRate}
+            onAddCustomCard={handleAddCustomCard}
+            onDeleteCustomCard={handleDeleteCustomCard}
+            onToggleHideCard={handleToggleHideCard}
+            onToggleGymQuestion={handleToggleGymQuestion}
+            onSaveCardOverride={handleSaveCardOverride}
+            onResetCardOverride={handleResetCardOverride}
+            onStartStudySession={launchSession}
+            onClose={() => setDeckBrowserState(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -33,7 +33,13 @@ export const DesktopTopBar: React.FC<NavigationProps> = ({
         {/* Zone 1: Single-element brand wordmark */}
         <button
           type="button"
-          onClick={() => onSelectTab('learn')}
+          onClick={() => {
+            if (activeTab === 'learn') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+              onSelectTab('learn');
+            }
+          }}
           className="font-display text-xl font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 cursor-pointer"
         >
           Krucco
@@ -47,7 +53,13 @@ export const DesktopTopBar: React.FC<NavigationProps> = ({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onSelectTab(item.id)}
+                onClick={() => {
+                  if (active) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  } else {
+                    onSelectTab(item.id);
+                  }
+                }}
                 aria-current={active ? 'page' : undefined}
                 className={`relative py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
                   active
@@ -150,8 +162,12 @@ export const MobileBottomNav: React.FC<{
               key={item.id}
               type="button"
               onClick={() => {
-                if (!active) haptic('light');
-                onSelectTab(item.id);
+                if (active) {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                  haptic('light');
+                  onSelectTab(item.id);
+                }
               }}
               aria-current={active ? 'page' : undefined}
               className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] transition-colors duration-150 cursor-pointer ${

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Inbox, MessageCircleQuestion, X } from 'lucide-react';
+import { findSimilarCards } from '../domain/search';
 import {
   INBOX_CATEGORY_ID,
   INBOX_CATEGORY_NAME,
@@ -17,6 +18,9 @@ export interface CategoryOption {
 
 interface QuickAddWordModalProps {
   categories: CategoryOption[];
+  existingCards?: Card[];
+  gymQuestionIds?: Set<string>;
+  onToggleGymQuestion?: (cardId: string) => void;
   onSave: (card: Card, addToAskGym: boolean) => void;
   onClose: () => void;
 }
@@ -25,6 +29,9 @@ const NEW_CATEGORY_SENTINEL = '__new_category__';
 
 export const QuickAddWordModal: React.FC<QuickAddWordModalProps> = ({
   categories,
+  existingCards = [],
+  gymQuestionIds,
+  onToggleGymQuestion,
   onSave,
   onClose,
 }) => {
@@ -39,6 +46,11 @@ export const QuickAddWordModal: React.FC<QuickAddWordModalProps> = ({
   const [askInGym, setAskInGym] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { dragHandleProps, sheetStyle, backdropStyle } = useSheetSwipeDismiss({ onClose });
+
+  const similarCards = useMemo(
+    () => findSimilarCards(existingCards, german, english, 3),
+    [existingCards, german, english]
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -195,6 +207,56 @@ export const QuickAddWordModal: React.FC<QuickAddWordModalProps> = ({
               className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] min-h-[44px]"
             />
           </div>
+
+          {similarCards.length > 0 && (
+            <div
+              data-testid="quick-add-duplicates"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 space-y-2"
+            >
+              <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+                Already in deck ({similarCards.length})
+              </p>
+              <ul className="divide-y divide-[var(--border-subtle)]">
+                {similarCards.map((match) => {
+                  const flagged = gymQuestionIds?.has(match.id) ?? false;
+                  return (
+                    <li
+                      key={match.id}
+                      className="flex items-center justify-between gap-2 py-1.5 first:pt-0 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                          {match.german}{' '}
+                          <span className="font-normal text-[var(--text-secondary)]">
+                            — {match.english}
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)] truncate">
+                          {match.categoryNameEn}
+                          {match.region ? ` · ${match.region}` : ''}
+                        </p>
+                      </div>
+                      {onToggleGymQuestion && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleGymQuestion(match.id)}
+                          aria-pressed={flagged}
+                          className={`shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold min-h-[32px] whitespace-nowrap cursor-pointer transition-colors ${
+                            flagged
+                              ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                              : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <MessageCircleQuestion className="w-3.5 h-3.5" />
+                          <span>{flagged ? 'Flagged' : 'Ask in gym'}</span>
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
 
           <div>
             <label htmlFor="quick-add-cat" className="block text-xs font-medium text-[var(--text-muted)]">

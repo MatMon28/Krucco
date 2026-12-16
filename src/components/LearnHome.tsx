@@ -4,7 +4,8 @@ import type { StudyQueueSummary } from '../domain/srs';
 import type { AppTab, KruccoSettings } from '../domain/types';
 
 interface LearnHomeProps {
-  todayReviewed: number;
+  todayCardsStudied: number;
+  todayReviewsCount: number;
   dailyGoal: number;
   streak: number;
   masteredCount: number;
@@ -13,6 +14,7 @@ interface LearnHomeProps {
   inboxCount: number;
   queue: StudyQueueSummary;
   settings: KruccoSettings;
+  isDeckLoading?: boolean;
   onStartSession: () => void;
   onPracticeAhead: () => void;
   onOpenScope: () => void;
@@ -22,7 +24,8 @@ interface LearnHomeProps {
 }
 
 export const LearnHome: React.FC<LearnHomeProps> = ({
-  todayReviewed,
+  todayCardsStudied,
+  todayReviewsCount,
   dailyGoal,
   streak,
   masteredCount,
@@ -31,6 +34,7 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
   inboxCount,
   queue,
   settings,
+  isDeckLoading = false,
   onStartSession,
   onPracticeAhead,
   onOpenScope,
@@ -39,7 +43,7 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
   onNavigate,
 }) => {
   const safeGoal = Math.max(1, dailyGoal);
-  const progressRatio = Math.min(1, todayReviewed / safeGoal);
+  const progressRatio = Math.min(1, todayCardsStudied / safeGoal);
   const ringRadius = 78;
   const circumference = 2 * Math.PI * ringRadius;
   const strokeDashoffset = circumference * (1 - progressRatio);
@@ -115,8 +119,14 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
           <button
             type="button"
             onClick={hasQueue ? onStartSession : onPracticeAhead}
-            disabled={!hasQueue && queue.totalActiveCards === 0}
-            aria-label={hasQueue ? 'Start study session' : 'Practice extra cards'}
+            disabled={isDeckLoading || (!hasQueue && queue.totalActiveCards === 0)}
+            aria-label={
+              isDeckLoading
+                ? 'Loading vocabulary'
+                : hasQueue
+                  ? 'Start study session'
+                  : 'Practice extra cards'
+            }
             data-testid="hero-start-trigger"
             className="w-full flex-1 md:flex-none flex flex-col items-center justify-end pt-6 pb-7 text-center rounded-2xl transition-transform duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:cursor-default disabled:active:scale-100 cursor-pointer"
           >
@@ -163,29 +173,52 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
               </svg>
 
               <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
-                <span className="font-display tabular-nums text-[1.65rem] font-bold tracking-tight text-[var(--text-primary)]">
-                  {todayReviewed} of {safeGoal}
+                <span
+                  data-testid="daily-ring-cards"
+                  className="font-display tabular-nums text-[1.65rem] font-bold tracking-tight text-[var(--text-primary)] leading-tight"
+                >
+                  {todayCardsStudied} of {safeGoal}
                 </span>
-                <span className="mt-0.5 text-sm text-[var(--text-muted)]">cards done</span>
+                <span className="mt-0.5 text-sm text-[var(--text-muted)]">
+                  {todayCardsStudied === 1 ? 'card today' : 'cards today'}
+                </span>
+                {todayReviewsCount > todayCardsStudied && (
+                  <span
+                    data-testid="daily-ring-reviews"
+                    className="mt-1 font-mono-num text-[11px] text-[var(--text-muted)] opacity-85"
+                  >
+                    {todayReviewsCount} reviews
+                  </span>
+                )}
               </div>
             </div>
 
             {/* Quiet Unboxed Queue Summary */}
             <div className="mt-7 space-y-1">
               <p className="text-base font-medium text-[var(--text-primary)]">
-                {hasQueue ? 'Ready to study' : 'All caught up for today'}
+                {isDeckLoading
+                  ? 'Preparing your deck…'
+                  : hasQueue
+                    ? 'Ready to study'
+                    : 'All caught up for today'}
               </p>
               <p
                 className="text-sm text-[var(--text-muted)] tabular-nums"
                 data-testid="queue-summary"
               >
-                <span>{queue.totalDueCount} due</span>
-                <span className="mx-2" aria-hidden="true">·</span>
-                <span>{queue.totalNewAvailable} new</span>
-                {streak > 0 && (
+                {isDeckLoading ? (
+                  <span>Loading official vocabulary</span>
+                ) : (
                   <>
+                    <span>{queue.totalDueCount} due</span>
                     <span className="mx-2" aria-hidden="true">·</span>
-                    <span>{streak}d streak</span>
+                    <span>{queue.totalNewAvailable} new</span>
+                    {streak > 0 && (
+                      <>
+                        <span className="mx-2" aria-hidden="true">·</span>
+                        <span>{streak}d streak</span>
+                      </>
+                    )}
                   </>
                 )}
               </p>
@@ -194,7 +227,15 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
 
           {/* 1-Tap Primary CTA in Natural Thumb Zone */}
           <div className="w-full max-w-xs space-y-3 shrink-0">
-            {hasQueue ? (
+            {isDeckLoading ? (
+              <button
+                type="button"
+                disabled
+                className="w-full min-h-[52px] rounded-2xl bg-[var(--accent)] px-6 py-3.5 text-base font-semibold text-[var(--accent-contrast)] opacity-60 cursor-default"
+              >
+                Loading Deck…
+              </button>
+            ) : hasQueue ? (
               <button
                 type="button"
                 onClick={onStartSession}
@@ -261,6 +302,17 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
 
             <dl className="mt-5 divide-y divide-[var(--border-subtle)]">
               <div className="flex items-baseline justify-between py-3 first:pt-0">
+                <dt className="text-sm text-[var(--text-muted)]">Today</dt>
+                <dd className="font-display tabular-nums text-base font-semibold text-[var(--text-primary)]">
+                  {todayCardsStudied} {todayCardsStudied === 1 ? 'card' : 'cards'}
+                  {todayReviewsCount > 0 && (
+                    <span className="ml-1.5 text-xs font-normal text-[var(--text-muted)]">
+                      ({todayReviewsCount} rev)
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between py-3">
                 <dt className="text-sm text-[var(--text-muted)]">Current streak</dt>
                 <dd className="font-display tabular-nums text-base font-semibold text-[var(--text-primary)]">
                   {streak} {streak === 1 ? 'day' : 'days'}

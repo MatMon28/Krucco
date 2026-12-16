@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   ChevronDown,
@@ -87,6 +87,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     formatStepsString(settings.relearningStepsMinutes)
   );
   const [relearnStepsError, setRelearnStepsError] = useState<string | null>(null);
+
+  const formattedLearnSteps = formatStepsString(settings.learningStepsMinutes);
+  const formattedRelearnSteps = formatStepsString(settings.relearningStepsMinutes);
+
+  useEffect(() => {
+    setLearnStepsText((prev) =>
+      parseStepsString(prev).error ? prev : formattedLearnSteps
+    );
+  }, [formattedLearnSteps]);
+
+  useEffect(() => {
+    setRelearnStepsText((prev) =>
+      parseStepsString(prev).error ? prev : formattedRelearnSteps
+    );
+  }, [formattedRelearnSteps]);
 
   // Import & backup state
   const [importDiscipline, setImportDiscipline] = useState<Discipline>('Both');

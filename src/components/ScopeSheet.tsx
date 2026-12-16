@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { matchesStudyScope } from '../domain/commonTerms';
 import { buildStudyQueue } from '../domain/srs';
+import { getCategorySection, getCategorySortOrder } from '../domain/subcategories';
 import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
 import type {
   Card,
@@ -46,8 +47,31 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
   onClose,
 }) => {
   const { dragHandleProps, sheetStyle, backdropStyle } = useSheetSwipeDismiss({ onClose });
-  const availableCategories = useMemo(() => {
-    const map = new Map<string, { id: string; nameEn: string; count: number }>();
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const groupedCategories = useMemo(() => {
+    const catMap = new Map<
+      string,
+      {
+        id: string;
+        nameEn: string;
+        count: number;
+        sectionId: string;
+        sectionTitle: string;
+        sectionOrder: number;
+        sortOrder: number;
+      }
+    >();
     const scopeWithoutCats = {
       activeDisciplines: settings.activeDisciplines,
       onlyCommonMagWag: settings.onlyCommonMagWag,
@@ -57,14 +81,46 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
 
     for (const c of cards) {
       if (!matchesStudyScope(c, scopeWithoutCats)) continue;
-      const existing = map.get(c.category);
+      const existing = catMap.get(c.category);
       if (!existing) {
-        map.set(c.category, { id: c.category, nameEn: c.categoryNameEn, count: 1 });
+        const sec = getCategorySection(c.category);
+        catMap.set(c.category, {
+          id: c.category,
+          nameEn: c.categoryNameEn,
+          count: 1,
+          sectionId: sec.id,
+          sectionTitle: sec.title,
+          sectionOrder: sec.order,
+          sortOrder: getCategorySortOrder(c.category),
+        });
       } else {
         existing.count += 1;
       }
     }
-    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+
+    const sectionMap = new Map<
+      string,
+      {
+        id: string;
+        title: string;
+        order: number;
+        items: Array<{ id: string; nameEn: string; count: number; sortOrder: number }>;
+      }
+    >();
+    for (const cat of catMap.values()) {
+      let sec = sectionMap.get(cat.sectionId);
+      if (!sec) {
+        sec = { id: cat.sectionId, title: cat.sectionTitle, order: cat.sectionOrder, items: [] };
+        sectionMap.set(cat.sectionId, sec);
+      }
+      sec.items.push({ id: cat.id, nameEn: cat.nameEn, count: cat.count, sortOrder: cat.sortOrder });
+    }
+
+    const sections = Array.from(sectionMap.values()).sort((a, b) => a.order - b.order);
+    for (const sec of sections) {
+      sec.items.sort((a, b) => a.sortOrder - b.sortOrder || b.count - a.count);
+    }
+    return sections;
   }, [cards, settings.activeDisciplines, settings.onlyCommonMagWag, settings.activeLevels]);
 
   const liveQueue = useMemo(
@@ -170,6 +226,19 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
       ? settings.activeCategories.filter((c) => c !== catId)
       : [...settings.activeCategories, catId];
     onUpdateSettings({ activeCategories: nextCategories });
+  };
+
+  const toggleSectionCategories = (catIds: string[]) => {
+    const allSelected = catIds.every((id) => settings.activeCategories.includes(id));
+    if (allSelected) {
+      const removeSet = new Set(catIds);
+      onUpdateSettings({
+        activeCategories: settings.activeCategories.filter((id) => !removeSet.has(id)),
+      });
+    } else {
+      const merged = Array.from(new Set([...settings.activeCategories, ...catIds]));
+      onUpdateSettings({ activeCategories: merged });
+    }
   };
 
   const handleResetAll = () => {
@@ -410,43 +479,71 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
               )}
             </div>
 
-            <div className="mt-2 divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] overflow-hidden">
-              {availableCategories.map((cat) => {
-                const selected = settings.activeCategories.includes(cat.id);
+            <div className="mt-2 space-y-3" data-testid="scope-category-groups">
+              {groupedCategories.map((section) => {
+                const sectionCatIds = section.items.map((item) => item.id);
+                const allSectionSelected =
+                  sectionCatIds.length > 0 &&
+                  sectionCatIds.every((id) => settings.activeCategories.includes(id));
                 const implicitlyAll = settings.activeCategories.length === 0;
+
                 return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => toggleCategory(cat.id)}
-                    aria-pressed={selected}
-                    className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors min-h-[44px] cursor-pointer ${
-                      selected
-                        ? 'bg-[var(--accent-soft)]/70 text-[var(--text-primary)]'
-                        : 'hover:bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                    }`}
+                  <div
+                    key={section.id}
+                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] overflow-hidden"
                   >
-                    <span className="text-xs sm:text-sm font-medium leading-snug line-clamp-2">
-                      {cat.nameEn}
-                    </span>
-                    <span className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono-num text-xs text-[var(--text-muted)]">
-                        {cat.count}
+                    <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[var(--bg-subtle)]/55 border-b border-[var(--border-subtle)]">
+                      <span className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
+                        {section.title}
                       </span>
-                      <span
-                        aria-hidden="true"
-                        className={`flex h-5 w-5 items-center justify-center rounded-md border transition-colors ${
-                          selected
-                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
-                            : implicitlyAll
-                              ? 'border-[var(--border-strong)] bg-transparent'
-                              : 'border-[var(--border-subtle)] bg-transparent'
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() => toggleSectionCategories(sectionCatIds)}
+                        className="text-[11px] font-semibold text-[var(--accent)] hover:underline whitespace-nowrap cursor-pointer shrink-0"
                       >
-                        {selected && <Check className="w-3.5 h-3.5" />}
-                      </span>
-                    </span>
-                  </button>
+                        {allSectionSelected ? 'Clear group' : 'Select group'}
+                      </button>
+                    </div>
+                    <div className="divide-y divide-[var(--border-subtle)]">
+                      {section.items.map((cat) => {
+                        const selected = settings.activeCategories.includes(cat.id);
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => toggleCategory(cat.id)}
+                            aria-pressed={selected}
+                            className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors min-h-[44px] cursor-pointer ${
+                              selected
+                                ? 'bg-[var(--accent-soft)]/70 text-[var(--text-primary)]'
+                                : 'hover:bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <span className="text-xs sm:text-sm font-medium leading-snug line-clamp-2">
+                              {cat.nameEn}
+                            </span>
+                            <span className="flex items-center gap-2 shrink-0">
+                              <span className="font-mono-num text-xs text-[var(--text-muted)]">
+                                {cat.count}
+                              </span>
+                              <span
+                                aria-hidden="true"
+                                className={`flex h-5 w-5 items-center justify-center rounded-md border transition-colors ${
+                                  selected
+                                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]'
+                                    : implicitlyAll
+                                      ? 'border-[var(--border-strong)] bg-transparent'
+                                      : 'border-[var(--border-subtle)] bg-transparent'
+                                }`}
+                              >
+                                {selected && <Check className="w-3.5 h-3.5" />}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </div>

@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   Eye,
   EyeOff,
   MessageCircleQuestion,
@@ -12,14 +13,18 @@ import {
 } from 'lucide-react';
 import { isCommonMagWagCard } from '../domain/commonTerms';
 import { isInboxCard } from '../domain/importer';
+import { matchesCardSearch } from '../domain/search';
 import { isSpeechSupported, speakGerman } from '../domain/speech';
+import { isCardLearning, isCardMastered } from '../domain/srs';
 import { getCardSubcategory, getSubcategoryName } from '../domain/subcategories';
 import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
 import {
   INBOX_CATEGORY_ID,
   INBOX_CATEGORY_NAME,
+  type ActiveSessionConfig,
   type Card,
   type CardOverride,
+  type CardProgress,
   type Discipline,
   type LevelNumber,
 } from '../domain/types';
@@ -31,6 +36,7 @@ export type BrowserFilter = 'ALL' | 'INBOX' | 'ASK_GYM' | 'COMMON' | 'HIDDEN' | 
 interface DeckBrowserModalProps {
   cards: Card[];
   categories: CategoryOption[];
+  progressMap?: Record<string, CardProgress>;
   hiddenCardIds: Set<string>;
   gymQuestionIds: Set<string>;
   overriddenCardIds: Set<string>;
@@ -44,6 +50,7 @@ interface DeckBrowserModalProps {
   onToggleGymQuestion: (cardId: string) => void;
   onSaveCardOverride: (cardId: string, override: CardOverride) => void;
   onResetCardOverride: (cardId: string) => void;
+  onStartStudySession?: (config: ActiveSessionConfig) => void;
   onClose: () => void;
 }
 
@@ -52,6 +59,7 @@ const PAGE_SIZE = 80;
 export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   cards,
   categories,
+  progressMap = {},
   hiddenCardIds,
   gymQuestionIds,
   overriddenCardIds,
@@ -65,6 +73,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   onToggleGymQuestion,
   onSaveCardOverride,
   onResetCardOverride,
+  onStartStudySession,
   onClose,
 }) => {
   const [query, setQuery] = useState('');
@@ -74,6 +83,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const { dragHandleProps, sheetStyle, backdropStyle } = useSheetSwipeDismiss({
     onClose,
     enabled: !editingCardId,
@@ -90,10 +100,31 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
 
   const speechAvailable = isSpeechSupported();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-focus search input on desktop (fine pointer) so `/` or Cmd/Ctrl+K lets you type immediately
+  useEffect(() => {
+    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+      searchInputRef.current?.focus();
+    }
+  }, []);
+
+  // Close on Escape (only when stacked CardEditorModal is not open)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !editingCardId) {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editingCardId, onClose]);
 
   // Reset visible pagination when filters change
   useEffect(() => {
     setVisibleLimit(PAGE_SIZE);
+    setConfirmDeleteId(null);
   }, [query, discFilter, categoryFilter, subcategoryFilter]);
 
   const activeCategoryName = useMemo(() => {
@@ -115,7 +146,6 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   const inboxCount = useMemo(() => cards.filter(isInboxCard).length, [cards]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return cards.filter((c) => {
       if (categoryFilter && c.category !== categoryFilter) {
         return false;
@@ -134,17 +164,14 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
       } else if (discFilter !== 'ALL' && c.discipline !== discFilter) {
         return false;
       }
-      if (!q) return true;
-      return (
-        c.english.toLowerCase().includes(q) ||
-        c.german.toLowerCase().includes(q) ||
-        c.categoryNameEn.toLowerCase().includes(q) ||
-        (c.abbrDe && c.abbrDe.toLowerCase().includes(q)) ||
-        (c.abbrEn && c.abbrEn.toLowerCase().includes(q)) ||
-        (c.usageDe && c.usageDe.toLowerCase().includes(q))
-      );
+      return matchesCardSearch(c, query);
     });
   }, [cards, query, discFilter, categoryFilter, subcategoryFilter, hiddenCardIds, gymQuestionIds]);
+
+  const studyableFilteredIds = useMemo(
+    () => filtered.filter((c) => !hiddenCardIds.has(c.id)).map((c) => c.id),
+    [filtered, hiddenCardIds]
+  );
 
   const displayed = useMemo(() => filtered.slice(0, visibleLimit), [filtered, visibleLimit]);
   const remainingCount = Math.max(0, filtered.length - displayed.length);
@@ -262,6 +289,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
                 Search terms
               </label>
               <input
+                ref={searchInputRef}
                 id="deck-search-input"
                 type="search"
                 value={query}
@@ -478,9 +506,47 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
 
         {/* Term List */}
         <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-2 pb-safe">
-          <p className="py-2 text-xs text-[var(--text-muted)] tabular-nums" data-testid="browser-count">
-            Showing {displayed.length} of {filtered.length} matching terms
-          </p>
+          <div className="flex items-center justify-between gap-2 py-2">
+            <p className="text-xs text-[var(--text-muted)] tabular-nums" data-testid="browser-count">
+              Showing {displayed.length} of {filtered.length} matching terms
+            </p>
+            {onStartStudySession &&
+              discFilter !== 'HIDDEN' &&
+              studyableFilteredIds.length > 0 &&
+              (query.trim().length > 0 ||
+                discFilter !== 'ALL' ||
+                activeCategoryName !== null ||
+                activeSubcategoryName !== null) && (
+                <button
+                  type="button"
+                  data-testid="browser-study-filtered-btn"
+                  onClick={() => {
+                    const label = query.trim()
+                      ? `Search · ${query.trim()}`
+                      : activeSubcategoryName ||
+                        activeCategoryName ||
+                        (discFilter === 'ASK_GYM'
+                          ? 'Ask in the gym'
+                          : discFilter === 'INBOX'
+                            ? 'Inbox'
+                            : 'Filtered Deck');
+                    onStartStudySession({
+                      mode: 'filtered-srs',
+                      title: label,
+                      cardIds: studyableFilteredIds.slice(0, 30),
+                    });
+                    onClose();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] min-h-[36px] whitespace-nowrap cursor-pointer shrink-0"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>
+                    Study {Math.min(studyableFilteredIds.length, 30)}
+                    {studyableFilteredIds.length > 30 ? '+' : ''}
+                  </span>
+                </button>
+              )}
+          </div>
 
           {filtered.length === 0 ? (
             <div className="py-12 text-center">
@@ -498,6 +564,24 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
                     ? 'Tap the question icon during a session or on any card here to flag translations to confirm at training.'
                     : 'Try clearing your search or switching the filter.'}
               </p>
+              {(query.trim().length > 0 ||
+                discFilter !== 'ALL' ||
+                categoryFilter !== null ||
+                subcategoryFilter !== null) && (
+                <button
+                  type="button"
+                  data-testid="browser-clear-filters-btn"
+                  onClick={() => {
+                    setQuery('');
+                    setDiscFilter('ALL');
+                    setCategoryFilter(null);
+                    setSubcategoryFilter(null);
+                  }}
+                  className="mt-4 inline-flex items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[40px] cursor-pointer"
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -506,6 +590,13 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
                   const isHidden = hiddenCardIds.has(card.id);
                   const isGymQuestion = gymQuestionIds.has(card.id);
                   const isEdited = overriddenCardIds.has(card.id);
+                  const prog = progressMap[card.id];
+                  const statusLabel = isCardMastered(prog)
+                    ? 'Mastered'
+                    : isCardLearning(prog)
+                      ? 'Learning'
+                      : null;
+                  const confirmingDelete = confirmDeleteId === card.id;
                   return (
                     <li
                       key={card.id}
@@ -514,7 +605,9 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
                       <div className="min-w-0 flex-1">
                         <p className="text-xs text-[var(--text-muted)]">
                           {card.categoryNameEn} · {card.discipline === 'Both' ? 'Body & Gym' : card.discipline} · L{card.level}
+                          {card.region ? ` · ${card.region}` : ''}
                           {card.abbrDe ? ` · ${card.abbrDe}` : ''}
+                          {statusLabel ? ` · ${statusLabel}` : ''}
                           {isGymQuestion ? ' · Ask in gym' : ''}
                           {isEdited ? ' · Edited' : ''}
                           {card.isCustom ? ' · Custom' : ''}
@@ -529,79 +622,105 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
                             “{card.usageDe}”
                           </p>
                         )}
-                        {card.explanation && (
+                        {(card.explanation || card.notes) && (
                           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                            {card.explanation}
+                            {card.explanation || card.notes}
                           </p>
                         )}
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        {speechAvailable && (
-                          <button
-                            type="button"
-                            onClick={() => speakGerman(card.german, speechRate)}
-                            aria-label={`Listen to ${card.german}`}
-                            className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] cursor-pointer"
-                          >
-                            <Volume2 className="w-4 h-4" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onToggleGymQuestion(card.id)}
-                          aria-pressed={isGymQuestion}
-                          aria-label={
-                            isGymQuestion
-                              ? `Remove ${card.english} from Ask in the gym`
-                              : `Add ${card.english} to Ask in the gym`
-                          }
-                          title={isGymQuestion ? 'Remove from Ask in the gym' : 'Add to Ask in the gym'}
-                          data-testid={`browser-gym-${card.id}`}
-                          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                            isGymQuestion
-                              ? 'bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)]'
-                              : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <MessageCircleQuestion className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingCardId(card.id)}
-                          aria-label={`Edit ${card.english}`}
-                          title="Edit card"
-                          data-testid={`browser-edit-${card.id}`}
-                          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                            isEdited
-                              ? 'bg-[var(--bg-subtle)] text-[var(--accent)] hover:bg-[var(--accent-soft)]'
-                              : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onToggleHideCard(card.id)}
-                          aria-label={isHidden ? `Unhide ${card.english}` : `Hide ${card.english}`}
-                          title={isHidden ? 'Restore card to study deck' : 'Hide card from study deck'}
-                          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                            isHidden
-                              ? 'bg-[var(--bg-subtle)] text-[var(--accent)] hover:bg-[var(--accent-soft)]'
-                              : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          {isHidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                        </button>
-                        {card.isCustom && (
-                          <button
-                            type="button"
-                            onClick={() => onDeleteCustomCard(card.id)}
-                            aria-label={`Delete custom term ${card.english}`}
-                            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)] cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                        {confirmingDelete ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] min-h-[38px] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteCustomCard(card.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              data-testid={`browser-confirm-delete-${card.id}`}
+                              className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold rating-btn-again min-h-[38px] cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            {speechAvailable && (
+                              <button
+                                type="button"
+                                onClick={() => speakGerman(card.german, speechRate)}
+                                aria-label={`Listen to ${card.german}`}
+                                className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)] cursor-pointer"
+                              >
+                                <Volume2 className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onToggleGymQuestion(card.id)}
+                              aria-pressed={isGymQuestion}
+                              aria-label={
+                                isGymQuestion
+                                  ? `Remove ${card.english} from Ask in the gym`
+                                  : `Add ${card.english} to Ask in the gym`
+                              }
+                              title={isGymQuestion ? 'Remove from Ask in the gym' : 'Add to Ask in the gym'}
+                              data-testid={`browser-gym-${card.id}`}
+                              className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                                isGymQuestion
+                                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)]'
+                                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              <MessageCircleQuestion className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingCardId(card.id)}
+                              aria-label={`Edit ${card.english}`}
+                              title="Edit card"
+                              data-testid={`browser-edit-${card.id}`}
+                              className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                                isEdited
+                                  ? 'bg-[var(--bg-subtle)] text-[var(--accent)] hover:bg-[var(--accent-soft)]'
+                                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onToggleHideCard(card.id)}
+                              aria-label={isHidden ? `Unhide ${card.english}` : `Hide ${card.english}`}
+                              title={isHidden ? 'Restore card to study deck' : 'Hide card from study deck'}
+                              className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                                isHidden
+                                  ? 'bg-[var(--bg-subtle)] text-[var(--accent)] hover:bg-[var(--accent-soft)]'
+                                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {isHidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                            </button>
+                            {card.isCustom && (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(card.id)}
+                                aria-label={`Delete custom term ${card.english}`}
+                                data-testid={`browser-delete-${card.id}`}
+                                className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)] cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </>
                         )}
                       </div>
                     </li>
