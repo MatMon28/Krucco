@@ -1,7 +1,7 @@
 import type { Card } from './types';
 
 export interface CategorySectionMeta {
-  id: 'foundations' | 'apparatus' | 'scoring' | 'body' | 'custom';
+  id: 'foundations' | 'apparatus' | 'scoring' | 'hall' | 'body' | 'custom';
   title: string;
   order: number;
 }
@@ -17,8 +17,9 @@ export const CATEGORY_SECTIONS: CategorySectionMeta[] = [
   { id: 'foundations', title: 'Gymnastics Foundations', order: 0 },
   { id: 'apparatus', title: 'Apparatus & Skills', order: 1 },
   { id: 'scoring', title: 'Execution & Competition', order: 2 },
-  { id: 'body', title: 'Body, Conditioning & Recovery', order: 3 },
-  { id: 'custom', title: 'Custom Topics', order: 4 },
+  { id: 'hall', title: 'Gym Hall & Coaching', order: 3 },
+  { id: 'body', title: 'Body, Conditioning & Recovery', order: 4 },
+  { id: 'custom', title: 'Custom Topics', order: 5 },
 ];
 
 const CATEGORY_TO_SECTION: Record<string, CategorySectionMeta['id']> = {
@@ -38,10 +39,16 @@ const CATEGORY_TO_SECTION: Record<string, CategorySectionMeta['id']> = {
   execution_artistry_faults: 'scoring',
   competition_scoring_rules: 'scoring',
 
+  colloquial_skills: 'hall',
+  training_equipment_setup: 'hall',
+  dynamic_coaching_cues: 'hall',
+  hall_sentences: 'hall',
+
   external_body_joints: 'body',
   internal_anatomy: 'body',
   gym_body_cues: 'body',
   conditioning_exercises: 'body',
+  conditioning_drills: 'body',
   pain_symptoms: 'body',
   injuries_recovery: 'body',
   gym_sentences: 'body',
@@ -64,13 +71,19 @@ const CATEGORY_ORDER: Record<string, number> = {
   execution_artistry_faults: 30,
   competition_scoring_rules: 31,
 
+  colloquial_skills: 35,
+  training_equipment_setup: 36,
+  dynamic_coaching_cues: 37,
+  hall_sentences: 38,
+
   external_body_joints: 40,
   internal_anatomy: 41,
   gym_body_cues: 42,
   conditioning_exercises: 43,
-  pain_symptoms: 44,
-  injuries_recovery: 45,
-  gym_sentences: 46,
+  conditioning_drills: 44,
+  pain_symptoms: 45,
+  injuries_recovery: 46,
+  gym_sentences: 47,
 };
 
 interface SubcategoryRule {
@@ -937,6 +950,91 @@ const SUBCATEGORY_RULES: Record<string, SubcategoryRule[]> = {
     {
       id: 'sent_reporting_pain',
       name: 'Reporting Pain & Symptoms',
+    },
+  ],
+
+  colloquial_skills: [
+    {
+      id: 'hall_skills_routines_systems',
+      name: 'Routines, Meets & Systems',
+      pattern: /\b(compulsory|optional|program|judge|squad|rotation|start value|dry run|run-through|cold routine|lead-up|wobble|fall off|stuck|hit a clean|dismount landed)\b/i,
+    },
+    {
+      id: 'hall_skills_bars_beam',
+      name: 'Bars, Beam & Regional Slang',
+      pattern: /\b(pullover|hip circle|knee|mill circle|mount|glide kip|giant|beam|swiss|austrian|swinging rings|menichelli)\b/i,
+    },
+    {
+      id: 'hall_skills_floor_vault',
+      name: 'Floor, Tumbling & Vault Slang',
+    },
+  ],
+
+  training_equipment_setup: [
+    {
+      id: 'hall_equip_setup_care',
+      name: 'Setup, Grips & Chalk Care',
+      pattern: /\b(set up|tear down|put away|lay out|reconfigure|adjust|measuring tape|runway marker|wristband|chalk|grip|spray bottle|tension|sand the bar|honey|storage|trolley)\b/i,
+    },
+    {
+      id: 'hall_equip_bars_rigs',
+      name: 'Bars, Mushroom & Spotting Rigs',
+      pattern: /\b(mushroom|bucket|parallettes|floor bar|strap|rig|belt|harness|roller|half-moon|beam|bench|box|buck|blocks)\b/i,
+    },
+    {
+      id: 'hall_equip_mats_pits',
+      name: 'Mats, Pits & Tumbling Aids',
+    },
+  ],
+
+  dynamic_coaching_cues: [
+    {
+      id: 'hall_cues_spotting_learning',
+      name: 'Spotting, Vision & Pedagogy',
+      pattern: /\b(spot|eyes on|focal point|tracking|progression|rough form|functional|spotting assist)\b/i,
+    },
+    {
+      id: 'hall_cues_timing_swing',
+      name: 'Timing, Swing & Biomechanics',
+      pattern: /\b(momentum|timing|swing|dead point|tap|angular|impulse|pendulum|vertical|corbet|snap-down|kip thrust|too early|let go|release|pull through)\b/i,
+    },
+    {
+      id: 'hall_cues_body_takeoff',
+      name: 'Take-Off, Shapes & Action Cues',
+    },
+  ],
+
+  conditioning_drills: [
+    {
+      id: 'hall_cond_handstand_press',
+      name: 'Handstands, Presses & Levers',
+      pattern: /\b(handstand|press|lever|planche|mushroom circles|wall walk)\b/i,
+    },
+    {
+      id: 'hall_cond_warmup_jumps',
+      name: 'Warm-Up, Jumps & Flexibility',
+      pattern: /\b(pony|frog|bunny|wheelbarrow|bear|crab|inchworm|log roll|split|pogo|broad jump|leg kicks|bridge|double-unders|rebound|leg lift|shoulder-flexion)\b/i,
+    },
+    {
+      id: 'hall_cond_core_bars',
+      name: 'Core, Hanging & Bar Drills',
+    },
+  ],
+
+  hall_sentences: [
+    {
+      id: 'hall_sent_setup_gear',
+      name: 'Equipment & Setup Requests',
+      pattern: /\b(mat|box|benches|cart|wristband|chalk|bar spacing|runway|throw mat|locking pins|harness|honey|grips|pit)\b/i,
+    },
+    {
+      id: 'hall_sent_conditioning_meet',
+      name: 'Conditioning & Rotations',
+      pattern: /\b(warm up|toes-to-bar|pogo|rope climb|rotation|squad|start value|athletic test|cold routine)\b/i,
+    },
+    {
+      id: 'hall_sent_coaching_feedback',
+      name: 'Coaching & Technique Feedback',
     },
   ],
 };

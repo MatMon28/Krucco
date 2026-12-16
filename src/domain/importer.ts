@@ -1,5 +1,13 @@
 import { INBOX_CATEGORY_ID } from './types';
-import type { Card, CardOverridesMap, CategoryMeta, Discipline, LevelMeta, LevelNumber } from './types';
+import type {
+  Card,
+  CardOverridesMap,
+  CardRegion,
+  CategoryMeta,
+  Discipline,
+  LevelMeta,
+  LevelNumber,
+} from './types';
 
 export function isInboxCard(card: Card): boolean {
   return card.category === INBOX_CATEGORY_ID;
@@ -10,6 +18,7 @@ interface RawFigTerm {
   type?: string;
   level?: number;
   category?: string;
+  region?: string | null;
   german?: string;
   english?: string;
   abbr_de?: string | null;
@@ -113,6 +122,12 @@ export function normalizeFigDataset(
         ? normalizeDiscipline(t.discipline, datasetDiscipline)
         : datasetDiscipline;
 
+      const rawRegion = typeof t.region === 'string' ? t.region.trim().toUpperCase() : '';
+      const region: CardRegion | null =
+        rawRegion === 'DACH' || rawRegion === 'DE' || rawRegion === 'CH' || rawRegion === 'AT'
+          ? rawRegion
+          : null;
+
       cards.push({
         id: (t.id && String(t.id).trim()) || `${discipline.toLowerCase()}-${idx + 1}`,
         discipline,
@@ -125,6 +140,7 @@ export function normalizeFigDataset(
         abbrDe: t.abbr_de ? String(t.abbr_de).trim() : null,
         abbrEn: t.abbr_en ? String(t.abbr_en).trim() : null,
         kind: t.type === 'sentence' ? 'sentence' : 'term',
+        region,
         usageDe: t.usage_de ? String(t.usage_de).trim() : null,
         usageEn: t.usage_en ? String(t.usage_en).trim() : null,
         explanation: t.explanation ? String(t.explanation).trim() : null,

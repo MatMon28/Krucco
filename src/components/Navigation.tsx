@@ -191,7 +191,7 @@ export const OfflineIndicator: React.FC = () => {
       className="fixed bottom-20 md:bottom-5 left-4 z-50 flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] shadow-md"
     >
       <WifiOff className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
-      <span>Offline mode — all 870+ terms work locally</span>
+      <span>Offline mode — all 1,100+ terms work locally</span>
     </div>
   );
 };

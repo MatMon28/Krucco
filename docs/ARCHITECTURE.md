@@ -5,7 +5,7 @@
 All application state is owned centrally in `src/App.tsx` and persisted client-side in `localStorage` via `src/domain/storage.ts`. Pure logic lives in `src/domain/` with zero React dependencies so it can be unit-tested directly with `node:test`.
 
 ```text
-public/assets/aistudio/*.json  ──► normalizeFigDataset() ──► mergeCards() ──► bundledCards (870)
+public/assets/aistudio/*.json  ──► normalizeFigDataset() ──► mergeCards() ──► bundledCards (1,112)
                                                                                    │
 localStorage (customCards)     ───────────────────────────────────────────► mergeCards()
                                                                                    │
@@ -16,10 +16,10 @@ localStorage (hiddenCardIds)   ────────────────�
                                                         ┌──────────────────────────┼───────────────────────┐
                                                         ▼                          ▼                       ▼
                                                 buildStudyQueue()          CategoriesView             ProgressView
-                                               (LearnHome + Scope)   (Browse, Gym Folder, Tests)     (Mastery & 14d)
+                                               (LearnHome + Scope)   (Groups, Browse, Tests)     (Editable Stats & 14d)
 ```
 
-## 2. Bundled Datasets (870 Official Terms)
+## 2. Bundled Datasets (1,112 Official Terms)
 
 Loaded in parallel on startup in `src/App.tsx` and precached offline by Workbox (`vite.config.ts`):
 
@@ -28,6 +28,7 @@ Loaded in parallel on startup in `src/App.tsx` and precached offline by Workbox 
 | `mag_german_english_vocab_951ec2a7.json` | `'MAG'` | 284 | Has `excludes_discipline: "WAG"` (no duplicate strings with WAG) |
 | `wag_german_english_vocab_6e0f3446.json` | `'WAG'` | 306 | Contains shared apparatus terms (Vault, Floor, general equipment) + WAG-specific |
 | `body_conditioning_pain_german_english_f08eeb05.json` | `'Both'` (JSON `"ALL"`) | 280 | Schema 1.1: adds `type` (`term` \| `sentence`), `usage_de`, `usage_en`, `explanation` |
+| `gym_hall_cues_conditioning_german_english_ce79538b.json` | `'Both'` (JSON `"ALL"`) | 242 | Colloquial gym hall terms, equipment setup, coaching cues, hall sentences, and conditioning drills; source links stripped while retaining all Swiss (`CH`) and Austrian (`AT`) `region` usage notes |
 
 ### Common MAG & WAG Classification (`src/domain/commonTerms.ts`)
 
@@ -61,14 +62,15 @@ Authentic progressive Anki SM-2 algorithm:
   - `getDifficultCardIds(cards, progressMap)`: studied cards with `lapses >= 2 || easeFactor <= 1.9`, sorted hardest-first for 1-tap drilling in `ProgressView`.
   - `getNext7DaysForecast(cards, progressMap, nowMs)`: 7-day upcoming review workload forecast starting Today (grouping overdue cards into Today).
   - `resolveCardDirection(cardId, direction, dateKey)`: resolves `'mixed'` deterministically per card/day via FNV-1a hash so cards alternate EN→DE and DE→EN without flipping mid-reveal.
+  - `sanitizeDayRecord(input)` & `applyBulkCardStatus(progressMap, cardIds, targetStatus, settings)`: pure editable-stats helpers powering daily activity edits and bulk mastery/learning/reset updates in `ProgressView`.
 
 ### Subcategory Taxonomy (`src/domain/subcategories.ts`)
 
-All 20 official bundled categories are organized into 4 thematic sections (`Gymnastics Foundations`, `Apparatus & Skills`, `Execution & Competition`, `Body, Conditioning & Recovery`, plus conditional `Custom Topics` for user-created categories). Each official category maps 100% of its bundled terms deterministically into 2–4 curated gymnastics subcategories via `getCardSubcategory(card)` and `getSubcategoriesForCategory(categoryId, cards)`, enabling focused browsing, studying, and studied-only testing.
+All 25 official bundled categories are organized into 5 expandable thematic groups (`Gymnastics Foundations`, `Apparatus & Skills`, `Execution & Competition`, `Gym Hall & Coaching`, `Body, Conditioning & Recovery`, plus conditional `Custom Topics` for user-created categories). Each official category maps 100% of its 1,112 bundled terms deterministically into 2–4 curated gymnastics subcategories via `getCardSubcategory(card)` and `getSubcategoriesForCategory(categoryId, cards)`, enabling whole-group, category, or subcategory browsing, studying, and studied-only testing.
 
 ### Mobile Gesture Math (`src/domain/gestures.ts`)
 
-Pure gesture thresholds and directional intent helpers modeled on smooth spring/swipe physics (`swipeCommitDistance`, `cardSwipeCommitDistance`, `shouldCommitHorizontalSwipe`, `shouldDismissSheet`, `resolveCardSwipeAction`, `applyEdgeResistance`). Kept React-free for direct unit testing alongside `src/utils/pagePosition.ts` (zero-rerender fractional swipe position store) and `src/utils/haptics.ts` (`navigator.vibrate` tactile feedback).
+Pure gesture thresholds and directional intent helpers modeled on smooth spring/swipe physics (`swipeCommitDistance`, `cardSwipeCommitDistance`, `cardSwipeDeepDistance`, `resolveCardSwipePreview`, `shouldCommitHorizontalSwipe`, `shouldDismissSheet`, `resolveCardSwipeAction`, `applyEdgeResistance`). In SRS mode, revealed-card horizontal drags support progressive 4-tier selection (`Hard → Again` left, `Good → Easy` right; fast left flicks commit `Again`, fast right flicks commit `Good`), while Test mode stays 2-tier (`Missed` / `Got it`). Kept React-free for direct unit testing alongside `src/utils/pagePosition.ts` (zero-rerender fractional swipe position store) and `src/utils/haptics.ts` (`navigator.vibrate` tactile feedback).
 
 ## 4. Persistence & Backup Schema (`src/domain/storage.ts`)
 

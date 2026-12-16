@@ -895,3 +895,65 @@ export function getNext7DaysForecast(
 
   return buckets;
 }
+
+export type BulkCardTargetStatus = 'new' | 'learning' | 'mastered';
+
+/**
+ * Sanitizes manually edited daily activity stats so passed and newLearned never exceed reviewed.
+ */
+export function sanitizeDayRecord(input: {
+  reviewed: number;
+  passed: number;
+  newLearned: number;
+}): DayRecord | null {
+  const reviewed = Math.max(0, Math.min(999, Math.round(Number(input.reviewed) || 0)));
+  if (reviewed === 0) return null;
+  const passed = Math.max(0, Math.min(reviewed, Math.round(Number(input.passed) || 0)));
+  const newLearned = Math.max(0, Math.min(reviewed, Math.round(Number(input.newLearned) || 0)));
+  return { reviewed, passed, newLearned };
+}
+
+/**
+ * Bulk-updates card SRS progress records to New, Learning, or Mastered without mutating the input map.
+ */
+export function applyBulkCardStatus(
+  progressMap: Record<string, CardProgress>,
+  cardIds: string[],
+  target: BulkCardTargetStatus,
+  settings: KruccoSettings,
+  nowMs: number = Date.now()
+): Record<string, CardProgress> {
+  const nextMap: Record<string, CardProgress> = { ...progressMap };
+  for (const cardId of cardIds) {
+    if (target === 'new') {
+      delete nextMap[cardId];
+      continue;
+    }
+    const prev = nextMap[cardId] || createInitialProgress(cardId, settings);
+    if (target === 'learning') {
+      nextMap[cardId] = {
+        ...prev,
+        state: 'learning',
+        stepIndex: 0,
+        reps: Math.max(1, prev.reps),
+        intervalDays: 0,
+        dueAt: nowMs,
+        lastReviewedAt: prev.lastReviewedAt ?? nowMs,
+      };
+    } else {
+      const masteredDays = Math.max(21, prev.intervalDays || 21);
+      nextMap[cardId] = {
+        ...prev,
+        state: 'review',
+        stepIndex: 0,
+        reps: Math.max(3, prev.reps),
+        easeFactor: Math.max(1.3, prev.easeFactor || settings.startingEase),
+        intervalDays: masteredDays,
+        dueAt: nowMs + masteredDays * DAY_MS,
+        lastReviewedAt: nowMs,
+      };
+    }
+  }
+  return nextMap;
+}
+

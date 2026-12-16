@@ -27,13 +27,23 @@ function loadAllOfficialCards(): Card[] {
     ),
     'Both'
   );
+  const hall = normalizeFigDataset(
+    JSON.parse(
+      fs.readFileSync(
+        path.join(dir, 'gym_hall_cues_conditioning_german_english_ce79538b.json'),
+        'utf8'
+      )
+    ),
+    'Both'
+  );
   const magWag = mergeCards(mag.cards, wag.cards).merged;
-  return mergeCards(magWag, body.cards).merged;
+  const withBody = mergeCards(magWag, body.cards).merged;
+  return mergeCards(withBody, hall.cards).merged;
 }
 
-test('all 870 official bundled terms resolve to a non-empty subcategory and section', () => {
+test('all 1,112 official bundled terms resolve to a non-empty subcategory and section', () => {
   const cards = loadAllOfficialCards();
-  assert.equal(cards.length, 870);
+  assert.equal(cards.length, 1112);
 
   const countsBySub = new Map<string, number>();
 

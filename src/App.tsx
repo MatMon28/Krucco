@@ -14,6 +14,7 @@ import { setHapticsEnabled } from './utils/haptics';
 import { matchesStudyScope } from './domain/commonTerms';
 import { applyCardOverrides, isInboxCard, mergeCards, normalizeFigDataset } from './domain/importer';
 import {
+  applyBulkCardStatus,
   buildStudyQueue,
   computeStreak,
   createInitialProgress,
@@ -21,7 +22,9 @@ import {
   getTodayRecord,
   isCardLearning,
   isCardMastered,
+  sanitizeDayRecord,
   scheduleCard,
+  type BulkCardTargetStatus,
 } from './domain/srs';
 import {
   createBackupPayload,
@@ -64,6 +67,7 @@ const BASE_URL = import.meta.env.BASE_URL || './';
 const MAG_VOCAB_URL = `${BASE_URL}assets/aistudio/mag_german_english_vocab_951ec2a7.json`;
 const WAG_VOCAB_URL = `${BASE_URL}assets/aistudio/wag_german_english_vocab_6e0f3446.json`;
 const BODY_VOCAB_URL = `${BASE_URL}assets/aistudio/body_conditioning_pain_german_english_f08eeb05.json`;
+const HALL_VOCAB_URL = `${BASE_URL}assets/aistudio/gym_hall_cues_conditioning_german_english_ce79538b.json`;
 
 const DARK_THEME_COLORS: Record<KruccoSettings['accent'], string> = {
   rose: '#141316',
@@ -124,32 +128,36 @@ export default function App() {
     }
   }, []);
 
-  // Load all 3 bundled German gymnastics decks (MAG, WAG, and Body/Conditioning/Pain = 870 terms)
+  // Load all 4 bundled German gymnastics decks (MAG, WAG, Body/Pain, and Gym Hall/Cues = 1,112 terms)
   useEffect(() => {
     let cancelled = false;
 
     async function loadOfficialDecks() {
       try {
-        const [magRes, wagRes, bodyRes] = await Promise.all([
+        const [magRes, wagRes, bodyRes, hallRes] = await Promise.all([
           fetch(MAG_VOCAB_URL),
           fetch(WAG_VOCAB_URL),
           fetch(BODY_VOCAB_URL),
+          fetch(HALL_VOCAB_URL),
         ]);
-        if (!magRes.ok || !wagRes.ok || !bodyRes.ok) {
+        if (!magRes.ok || !wagRes.ok || !bodyRes.ok || !hallRes.ok) {
           throw new Error('Could not load official vocabulary datasets.');
         }
-        const [magJson, wagJson, bodyJson] = await Promise.all([
+        const [magJson, wagJson, bodyJson, hallJson] = await Promise.all([
           magRes.json(),
           wagRes.json(),
           bodyRes.json(),
+          hallRes.json(),
         ]);
         if (cancelled) return;
 
         const mag = normalizeFigDataset(magJson, 'MAG');
         const wag = normalizeFigDataset(wagJson, 'WAG');
         const body = normalizeFigDataset(bodyJson, 'Both');
+        const hall = normalizeFigDataset(hallJson, 'Both');
         const magWag = mergeCards(mag.cards, wag.cards).merged;
-        const mergedOfficial = mergeCards(magWag, body.cards).merged;
+        const withBody = mergeCards(magWag, body.cards).merged;
+        const mergedOfficial = mergeCards(withBody, hall.cards).merged;
 
         setBundledCards(mergedOfficial);
         setLevels(mag.levels.length > 0 ? mag.levels : wag.levels);
@@ -661,6 +669,34 @@ export default function App() {
     saveBuriedCards({});
   }, []);
 
+  const handleUpdateDayStats = useCallback(
+    (dateKey: string, input: { reviewed: number; passed: number; newLearned: number } | null) => {
+      setDailyStats((prev) => {
+        const nextStats: DailyStatsMap = { ...prev };
+        const clean = input ? sanitizeDayRecord(input) : null;
+        if (!clean) {
+          delete nextStats[dateKey];
+        } else {
+          nextStats[dateKey] = clean;
+        }
+        saveDailyStats(nextStats);
+        return nextStats;
+      });
+    },
+    []
+  );
+
+  const handleBulkUpdateCardsStatus = useCallback(
+    (cardIds: string[], target: BulkCardTargetStatus) => {
+      setProgressMap((prev) => {
+        const nextMap = applyBulkCardStatus(prev, cardIds, target, settings, Date.now());
+        saveProgressMap(nextMap);
+        return nextMap;
+      });
+    },
+    [settings]
+  );
+
   if (loadingDeck) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-6 text-center">
@@ -790,7 +826,11 @@ export default function App() {
             levels={levels}
             progressMap={progressMap}
             dailyStats={dailyStats}
+            dailyGoal={settings.dailyGoal}
             onStartDifficultSession={handleStartDifficultSession}
+            onUpdateDailyGoal={(dailyGoal) => handleUpdateSettings({ dailyGoal })}
+            onUpdateDayStats={handleUpdateDayStats}
+            onBulkUpdateCardsStatus={handleBulkUpdateCardsStatus}
           />
         )}
 

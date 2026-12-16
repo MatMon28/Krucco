@@ -86,6 +86,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
 }) => {
   const [trackFilter, setTrackFilter] = useState<CategoryTrackFilter>('ALL');
   const [levelFilter, setLevelFilter] = useState<'ALL' | LevelNumber>('ALL');
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
 
   const now = Date.now();
@@ -167,7 +168,16 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
 
     const sectionsMap = new Map<
       string,
-      { id: string; title: string; order: number; termCount: number; groups: CategoryGroup[] }
+      {
+        id: string;
+        title: string;
+        order: number;
+        termCount: number;
+        dueIds: string[];
+        studiedIds: string[];
+        masteredCount: number;
+        groups: CategoryGroup[];
+      }
     >();
 
     for (const raw of map.values()) {
@@ -194,11 +204,17 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
           title: group.sectionTitle,
           order: group.sectionOrder,
           termCount: 0,
+          dueIds: [],
+          studiedIds: [],
+          masteredCount: 0,
           groups: [],
         };
         sectionsMap.set(group.sectionId, sec);
       }
       sec.termCount += group.cards.length;
+      sec.dueIds.push(...group.dueIds);
+      sec.studiedIds.push(...group.studiedIds);
+      sec.masteredCount += group.masteredCount;
       sec.groups.push(group);
     }
 
@@ -227,6 +243,11 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
       [arr[i], arr[j]] = [arr[j], arr[i]];
     }
     return arr;
+  };
+
+  const toggleSectionExpand = (sectionId: string) => {
+    haptic('light');
+    setExpandedSections((prev) => ({ ...prev, [sectionId]: !prev[sectionId] }));
   };
 
   const toggleCategoryExpand = (catId: string) => {
@@ -486,7 +507,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
         </button>
       </div>
 
-      {/* Grouped Thematic Sections with Expandable Subcategories */}
+      {/* Expandable Thematic Groups (Select Whole Group to Study/Test or Expand Categories) */}
       {sectionedCategories.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
           <p className="text-sm font-semibold text-[var(--text-primary)]">
@@ -494,37 +515,122 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
           </p>
         </div>
       ) : (
-        <div className="mt-6 space-y-6" data-testid="category-sections">
-          {sectionedCategories.map((section) => (
-            <section
-              key={section.id}
-              aria-labelledby={`section-heading-${section.id}`}
-              data-testid={`category-section-${section.id}`}
-            >
-              <div className="flex items-baseline justify-between gap-2 px-1 mb-2">
-                <h2
-                  id={`section-heading-${section.id}`}
-                  className="font-display text-xs sm:text-sm font-bold text-[var(--text-secondary)]"
-                >
-                  {section.title}
-                </h2>
-                <span className="text-xs text-[var(--text-muted)] tabular-nums">
-                  {section.termCount} terms
-                </span>
-              </div>
+        <div className="mt-5 space-y-3" data-testid="category-sections">
+          {sectionedCategories.map((section) => {
+            const isSectionExpanded = Boolean(expandedSections[section.id]);
+            const sectionHasStudied = section.studiedIds.length > 0;
+            const sectionMasteryPct =
+              section.termCount > 0
+                ? Math.round((section.masteredCount / section.termCount) * 100)
+                : 0;
+            const sectionTestCount = Math.min(section.studiedIds.length, safeTestLimit);
 
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)] overflow-hidden">
-                {section.groups.map((group) => {
-                  const masteryPct =
-                    group.cards.length > 0
-                      ? Math.round((group.masteredCount / group.cards.length) * 100)
-                      : 0;
-                  const discLabel =
-                    trackFilter === 'COMMON'
-                      ? 'Common'
-                      : Array.from(group.disciplines)
-                          .map((d) => (d === 'Both' ? 'Body' : d))
-                          .join(' / ');
+            return (
+              <section
+                key={section.id}
+                aria-labelledby={`section-heading-${section.id}`}
+                data-testid={`category-section-${section.id}`}
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden"
+              >
+                {/* Expandable Group Header with Whole-Group Study & Test */}
+                <div className="flex items-center justify-between gap-2.5 px-4 py-3.5 sm:px-5">
+                  <button
+                    type="button"
+                    onClick={() => toggleSectionExpand(section.id)}
+                    aria-expanded={isSectionExpanded}
+                    aria-controls={`section-body-${section.id}`}
+                    data-testid={`expand-section-${section.id}`}
+                    className="min-w-0 flex-1 text-left cursor-pointer min-h-[44px] flex flex-col justify-center"
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      <ChevronDown
+                        className={`w-4 h-4 mt-0.5 shrink-0 transition-transform duration-200 ${
+                          isSectionExpanded
+                            ? 'rotate-180 text-[var(--accent)]'
+                            : 'text-[var(--text-muted)]'
+                        }`}
+                      />
+                      <h2
+                        id={`section-heading-${section.id}`}
+                        className="font-display text-sm sm:text-base font-bold leading-snug text-[var(--text-primary)] line-clamp-2"
+                      >
+                        {section.title}
+                      </h2>
+                    </div>
+                    <p className="mt-0.5 pl-6 text-xs text-[var(--text-muted)] tabular-nums truncate">
+                      {section.studiedIds.length > 0 ? (
+                        <>
+                          {section.termCount} terms · {section.studiedIds.length} studied
+                          {sectionMasteryPct > 0 ? ` · ${sectionMasteryPct}%` : ''}
+                        </>
+                      ) : (
+                        <>
+                          {section.groups.length}{' '}
+                          {section.groups.length === 1 ? 'category' : 'categories'} ·{' '}
+                          {section.termCount} terms
+                        </>
+                      )}
+                    </p>
+                  </button>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={section.dueIds.length === 0}
+                      onClick={() =>
+                        onStartCustomSession({
+                          mode: 'filtered-srs',
+                          title: section.title,
+                          cardIds: section.dueIds.slice(0, 30),
+                        })
+                      }
+                      aria-label={`Study ${section.title}`}
+                      data-testid={`study-section-${section.id}`}
+                      className="rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-40 min-h-[40px] whitespace-nowrap cursor-pointer"
+                    >
+                      Study
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!sectionHasStudied}
+                      title={
+                        sectionHasStudied
+                          ? `Test up to ${sectionTestCount} studied cards across ${section.title}`
+                          : 'Study cards in this group first to unlock tests'
+                      }
+                      onClick={() =>
+                        onStartCustomSession({
+                          mode: 'category-test',
+                          title: `Test · ${section.title}`,
+                          cardIds: shuffleIds(section.studiedIds).slice(0, safeTestLimit),
+                        })
+                      }
+                      aria-label={`Test ${section.title}`}
+                      data-testid={`test-section-${section.id}`}
+                      className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px] whitespace-nowrap cursor-pointer"
+                    >
+                      Test
+                    </button>
+                  </div>
+                </div>
+
+                {isSectionExpanded && (
+                  <div
+                    id={`section-body-${section.id}`}
+                    data-testid={`section-panel-${section.id}`}
+                    className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/40 divide-y divide-[var(--border-subtle)]"
+                  >
+                    {section.groups.map((group) => {
+                      const masteryPct =
+                        group.cards.length > 0
+                          ? Math.round((group.masteredCount / group.cards.length) * 100)
+                          : 0;
+                      const discLabel =
+                        trackFilter === 'COMMON'
+                          ? 'Common'
+                          : Array.from(group.disciplines)
+                              .map((d) => (d === 'Both' ? 'Hall & Body' : d))
+                              .join(' / ');
                   const hasStudied = group.studiedIds.length > 0;
                   const hasSubcategories = group.subcategories.length > 1;
                   const isExpanded = Boolean(expandedCategories[group.id]);
@@ -740,9 +846,11 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                     </div>
                   );
                 })}
-              </div>
-            </section>
-          ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       )}
     </main>

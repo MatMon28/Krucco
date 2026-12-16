@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   applyEdgeResistance,
   cardSwipeCommitDistance,
+  cardSwipeDeepDistance,
   resolveCardSwipeAction,
+  resolveCardSwipePreview,
   shouldCommitHorizontalSwipe,
   shouldDismissSheet,
   swipeCommitDistance,
@@ -51,18 +53,28 @@ test('tab swipe commit thresholds follow Kohei tuning across mobile and desktop 
   );
 });
 
-test('flashcard swipe thresholds and directional actions map cleanly for SRS and Test modes', () => {
-  assert.equal(cardSwipeCommitDistance(390), 93.6);
+test('flashcard swipe thresholds and 4-tier SRS / 2-tier Test actions resolve cleanly', () => {
+  assert.equal(cardSwipeCommitDistance(390), 70.2);
+  assert.equal(cardSwipeDeepDistance(390), 140.4);
 
-  assert.equal(resolveCardSwipeAction(80, false), 'good');
-  assert.equal(resolveCardSwipeAction(-80, false), 'again');
-  assert.equal(resolveCardSwipeAction(80, true), 'got-it');
-  assert.equal(resolveCardSwipeAction(-80, true), 'missed');
+  // Deliberate drags in SRS mode map Hard / Again on left, Good / Easy on right
+  assert.equal(resolveCardSwipeAction(85, false, { width: 390 }), 'good');
+  assert.equal(resolveCardSwipeAction(150, false, { width: 390 }), 'easy');
+  assert.equal(resolveCardSwipeAction(-85, false, { width: 390 }), 'hard');
+  assert.equal(resolveCardSwipeAction(-150, false, { width: 390 }), 'again');
+
+  // Fast left flick jumps straight to Again; fast right flick commits Good
+  assert.equal(resolveCardSwipeAction(-52, false, { width: 390, isFastFlick: true }), 'again');
+  assert.equal(resolveCardSwipeAction(52, false, { width: 390, isFastFlick: true }), 'good');
+
+  // Test mode maps left to Missed and right to Got it
+  assert.equal(resolveCardSwipeAction(85, true, { width: 390 }), 'got-it');
+  assert.equal(resolveCardSwipeAction(-85, true, { width: 390 }), 'missed');
   assert.equal(resolveCardSwipeAction(0, false), null);
 
   assert.equal(
     shouldCommitHorizontalSwipe({
-      distance: 98,
+      distance: 78,
       width: 390,
       elapsedMs: 420,
       instantVelocityPxPerMs: 0.1,
@@ -73,7 +85,7 @@ test('flashcard swipe thresholds and directional actions map cleanly for SRS and
 
   assert.equal(
     shouldCommitHorizontalSwipe({
-      distance: 48,
+      distance: 46,
       width: 390,
       elapsedMs: 100,
       instantVelocityPxPerMs: 0.55,
@@ -84,7 +96,7 @@ test('flashcard swipe thresholds and directional actions map cleanly for SRS and
 
   assert.equal(
     shouldCommitHorizontalSwipe({
-      distance: 35,
+      distance: 32,
       width: 390,
       elapsedMs: 120,
       instantVelocityPxPerMs: 0.25,
@@ -92,6 +104,55 @@ test('flashcard swipe thresholds and directional actions map cleanly for SRS and
     }),
     false
   );
+});
+
+test('resolveCardSwipePreview provides progressive live feedback across deadzone, tier 1, and tier 2', () => {
+  // Deadzone
+  const idle = resolveCardSwipePreview({ dx: 8, width: 390, isTestMode: false });
+  assert.equal(idle.action, null);
+  assert.equal(idle.committed, false);
+  assert.equal(idle.tier, 0);
+
+  // Pre-commit right drag previews Good
+  const preRight = resolveCardSwipePreview({ dx: 40, width: 390, isTestMode: false });
+  assert.equal(preRight.action, 'good');
+  assert.equal(preRight.committed, false);
+  assert.equal(preRight.tier, 0);
+  assert.ok(preRight.commitProgress > 0.5 && preRight.commitProgress < 1);
+
+  // Inner right drag commits Good with Easy as next tier
+  const tier1Right = resolveCardSwipePreview({ dx: 95, width: 390, isTestMode: false });
+  assert.equal(tier1Right.action, 'good');
+  assert.equal(tier1Right.committed, true);
+  assert.equal(tier1Right.tier, 1);
+  assert.equal(tier1Right.nextTierAction, 'easy');
+  assert.ok(tier1Right.nextTierProgress > 0 && tier1Right.nextTierProgress < 1);
+
+  // Deep right drag switches to Easy
+  const tier2Right = resolveCardSwipePreview({ dx: 155, width: 390, isTestMode: false });
+  assert.equal(tier2Right.action, 'easy');
+  assert.equal(tier2Right.committed, true);
+  assert.equal(tier2Right.tier, 2);
+  assert.equal(tier2Right.nextTierAction, null);
+
+  // Inner left drag commits Hard with Again as next tier
+  const tier1Left = resolveCardSwipePreview({ dx: -95, width: 390, isTestMode: false });
+  assert.equal(tier1Left.action, 'hard');
+  assert.equal(tier1Left.committed, true);
+  assert.equal(tier1Left.tier, 1);
+  assert.equal(tier1Left.nextTierAction, 'again');
+
+  // Deep left drag switches to Again
+  const tier2Left = resolveCardSwipePreview({ dx: -155, width: 390, isTestMode: false });
+  assert.equal(tier2Left.action, 'again');
+  assert.equal(tier2Left.committed, true);
+  assert.equal(tier2Left.tier, 2);
+
+  // Test mode stays 2-tier (no nextTierAction)
+  const testLeft = resolveCardSwipePreview({ dx: -160, width: 390, isTestMode: true });
+  assert.equal(testLeft.action, 'missed');
+  assert.equal(testLeft.committed, true);
+  assert.equal(testLeft.nextTierAction, null);
 });
 
 test('edge resistance dampens drags past first/last tab and sheet dismiss honors distance/velocity', () => {

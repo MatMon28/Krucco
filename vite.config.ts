@@ -22,6 +22,7 @@ export default defineConfig(() => {
           'assets/aistudio/mag_german_english_vocab_951ec2a7.json',
           'assets/aistudio/wag_german_english_vocab_6e0f3446.json',
           'assets/aistudio/body_conditioning_pain_german_english_f08eeb05.json',
+          'assets/aistudio/gym_hall_cues_conditioning_german_english_ce79538b.json',
         ],
         manifest: {
           id: './',

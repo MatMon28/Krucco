@@ -16,6 +16,7 @@ export interface CategoryMeta {
 }
 
 export type CardKind = 'term' | 'sentence';
+export type CardRegion = 'DACH' | 'DE' | 'CH' | 'AT';
 
 export const INBOX_CATEGORY_ID = '__inbox__';
 export const INBOX_CATEGORY_NAME = 'Inbox';
@@ -32,6 +33,7 @@ export interface Card {
   abbrDe: string | null;
   abbrEn: string | null;
   kind?: CardKind;
+  region?: CardRegion | null;
   usageDe?: string | null;
   usageEn?: string | null;
   explanation?: string | null;

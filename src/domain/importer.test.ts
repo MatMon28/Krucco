@@ -11,7 +11,7 @@ import {
 } from './importer';
 import { INBOX_CATEGORY_ID, INBOX_CATEGORY_NAME } from './types';
 
-test('loads all 870 official MAG, WAG & Body/Pain terms without data loss', () => {
+test('loads all 1,112 official MAG, WAG, Body & Hall terms without data loss or source links', () => {
   const magRaw = JSON.parse(
     fs.readFileSync(
       path.resolve(process.cwd(), 'public/assets/aistudio/mag_german_english_vocab_951ec2a7.json'),
@@ -33,23 +33,48 @@ test('loads all 870 official MAG, WAG & Body/Pain terms without data loss', () =
       'utf8'
     )
   );
+  const hallText = fs.readFileSync(
+    path.resolve(
+      process.cwd(),
+      'public/assets/aistudio/gym_hall_cues_conditioning_german_english_ce79538b.json'
+    ),
+    'utf8'
+  );
+  const hallRaw = JSON.parse(hallText);
+
+  assert.equal('sources' in hallRaw, false, 'Top-level sources array should be removed');
+  assert.equal(/https?:\/\//i.test(hallText), false, 'External source URLs should be removed');
 
   const mag = normalizeFigDataset(magRaw, 'MAG');
   const wag = normalizeFigDataset(wagRaw, 'WAG');
   const body = normalizeFigDataset(bodyRaw, 'Both');
+  const hall = normalizeFigDataset(hallRaw, 'Both');
 
   assert.equal(mag.cards.length, 284);
   assert.equal(wag.cards.length, 306);
   assert.equal(body.cards.length, 280);
+  assert.equal(hall.cards.length, 242);
 
-  const combined = mergeCards(mergeCards(mag.cards, wag.cards).merged, body.cards).merged;
-  assert.equal(combined.length, 870);
+  const combined = mergeCards(
+    mergeCards(mergeCards(mag.cards, wag.cards).merged, body.cards).merged,
+    hall.cards
+  ).merged;
+  assert.equal(combined.length, 1112);
 
   assert.equal(mag.cards[0].discipline, 'MAG');
   assert.equal(wag.cards[0].discipline, 'WAG');
   assert.equal(body.cards[0].discipline, 'Both');
+  assert.equal(hall.cards[0].discipline, 'Both');
   assert.equal(mag.cards[2].abbrDe, 'PP');
   assert.equal(mag.cards[2].abbrEn, 'PH');
+
+  // Verify Swiss (CH) and Austrian (AT) regional notes are preserved
+  const chCard = hall.cards.find((c) => c.id === 'hall-005');
+  assert.equal(chCard?.region, 'CH');
+  assert.ok(chCard?.explanation && /Switzerland/i.test(chCard.explanation));
+  const atCard = hall.cards.find((c) => c.id === 'hall-196');
+  assert.equal(atCard?.region, 'AT');
+  assert.ok(atCard?.explanation && /Austria/i.test(atCard.explanation));
 
   // Verify rich Body/Conditioning/Pain fields (usage examples, explanation, sentence kind)
   const bodyFirst = body.cards.find((c) => c.id === 'body-001');

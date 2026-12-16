@@ -3,10 +3,12 @@ import {
   Check,
   Clock,
   EyeOff,
+  Gauge,
   MessageCircleQuestion,
   MoreHorizontal,
   Pencil,
   RotateCcw,
+  Sparkles,
   StickyNote,
   Undo2,
   Volume2,
@@ -15,10 +17,12 @@ import {
 import { CardEditorModal } from './CardEditorModal';
 import type { CategoryOption } from './QuickAddWordModal';
 import {
+  CARD_SWIPE_FLICK_MIN,
+  CARD_SWIPE_FLICK_SPEED,
   SWIPE_LOCK_DISTANCE,
   SWIPE_LOCK_RATIO,
-  cardSwipeCommitDistance,
   resolveCardSwipeAction,
+  resolveCardSwipePreview,
   shouldCommitHorizontalSwipe,
 } from '../domain/gestures';
 import {
@@ -178,6 +182,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     velocityX: number;
     width: number;
     lockedAxis: 'none' | 'horizontal' | 'vertical';
+    lastDetentKey: string;
   } | null>(null);
   const lastAnswerTapRef = useRef<number>(0);
 
@@ -388,7 +393,13 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       }
 
       if (viaSwipe) {
-        showUndoToast(rating === 'again' ? 'Rated Again' : 'Rated Good');
+        const labelMap: Record<Rating, string> = {
+          again: 'Rated Again',
+          hard: 'Rated Hard',
+          good: 'Rated Good',
+          easy: 'Rated Easy',
+        };
+        showUndoToast(labelMap[rating]);
       }
     },
     [currentCardId, revealed, onRateSrs, queue, completedCount, showUndoToast]
@@ -487,6 +498,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
         velocityX: 0,
         width,
         lockedAxis: 'none',
+        lastDetentKey: 'idle',
       };
     },
     [settings.enableSwipeGestures, showOptions, showEditor]
@@ -538,10 +550,23 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       g.lastX = e.clientX;
       g.lastTime = e.timeStamp;
 
-      const clamped = Math.max(-180, Math.min(180, dx));
+      const clamped = Math.max(-210, Math.min(210, dx));
+      const preview = resolveCardSwipePreview({
+        dx: clamped,
+        width: g.width,
+        isTestMode,
+      });
+      const detentKey = preview.committed ? `${preview.action ?? 'none'}-${preview.tier}` : 'uncommitted';
+      if (detentKey !== g.lastDetentKey) {
+        if (preview.committed) {
+          haptic('light');
+        }
+        g.lastDetentKey = detentKey;
+      }
+
       setCardDragX(clamped);
     },
-    [revealed, handleReveal]
+    [revealed, handleReveal, isTestMode]
   );
 
   const handleCardPointerEnd = useCallback(
@@ -567,6 +592,10 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       const dx = e.clientX - g.startX;
       const elapsed = Math.max(1, e.timeStamp - g.startTime);
       const velocity = e.timeStamp - g.lastTime < 120 ? g.velocityX : 0;
+      const avgSpeed = Math.abs(dx) / elapsed;
+      const isFastFlick =
+        Math.abs(dx) >= CARD_SWIPE_FLICK_MIN &&
+        (Math.abs(velocity) >= CARD_SWIPE_FLICK_SPEED || avgSpeed >= CARD_SWIPE_FLICK_SPEED);
 
       const committed = shouldCommitHorizontalSwipe({
         distance: dx,
@@ -581,9 +610,14 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
 
       if (!committed) return;
 
-      const action = resolveCardSwipeAction(dx, isTestMode);
-      if (action === 'good') handleSrsAnswer('good', true);
-      else if (action === 'again') handleSrsAnswer('again', true);
+      const action = resolveCardSwipeAction(dx, isTestMode, {
+        width: g.width,
+        isFastFlick,
+      });
+      if (action === 'again') handleSrsAnswer('again', true);
+      else if (action === 'hard') handleSrsAnswer('hard', true);
+      else if (action === 'good') handleSrsAnswer('good', true);
+      else if (action === 'easy') handleSrsAnswer('easy', true);
       else if (action === 'got-it') handleTestAnswer(true);
       else if (action === 'missed') handleTestAnswer(false);
     },
@@ -910,23 +944,90 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       <main className="flex-1 min-h-0 mx-auto w-full max-w-2xl px-3.5 sm:px-5 pb-4 pt-1 flex flex-col">
         {(() => {
           const reduced = prefersReducedMotion();
-          const commitDist = cardSwipeCommitDistance(
-            cardSurfaceRef.current?.clientWidth || 390
-          );
-          const swipeProgress = Math.min(1, Math.abs(cardDragX) / commitDist);
-          const swipeAction =
-            Math.abs(cardDragX) > 14 ? resolveCardSwipeAction(cardDragX, isTestMode) : null;
-          const swipeLabel =
-            swipeAction === 'good'
-              ? 'Good'
-              : swipeAction === 'again'
+          const swipePreview = resolveCardSwipePreview({
+            dx: cardDragX,
+            width: cardSurfaceRef.current?.clientWidth || 390,
+            isTestMode,
+          });
+          const swipeAction = swipePreview.action;
+
+          const swipeVisual =
+            swipeAction === 'again'
+              ? {
+                  label: 'Again',
+                  interval: ratingPreviews?.again.label ?? null,
+                  badgeClass: 'rating-btn-again',
+                  cardClass: 'swipe-card-again',
+                  fillClass: 'swipe-fill-again',
+                  icon: RotateCcw,
+                }
+              : swipeAction === 'hard'
+                ? {
+                    label: 'Hard',
+                    interval: ratingPreviews?.hard.label ?? null,
+                    badgeClass: 'rating-btn-hard',
+                    cardClass: 'swipe-card-hard',
+                    fillClass: 'swipe-fill-hard',
+                    icon: Gauge,
+                  }
+                : swipeAction === 'good'
+                  ? {
+                      label: 'Good',
+                      interval: ratingPreviews?.good.label ?? null,
+                      badgeClass: 'rating-btn-good',
+                      cardClass: 'swipe-card-good',
+                      fillClass: 'swipe-fill-good',
+                      icon: Check,
+                    }
+                  : swipeAction === 'easy'
+                    ? {
+                        label: 'Easy',
+                        interval: ratingPreviews?.easy.label ?? null,
+                        badgeClass: 'rating-btn-easy',
+                        cardClass: 'swipe-card-easy',
+                        fillClass: 'swipe-fill-easy',
+                        icon: Sparkles,
+                      }
+                    : swipeAction === 'got-it'
+                      ? {
+                          label: 'Got it',
+                          interval: null,
+                          badgeClass: 'rating-btn-good',
+                          cardClass: 'swipe-card-good',
+                          fillClass: 'swipe-fill-good',
+                          icon: Check,
+                        }
+                      : swipeAction === 'missed'
+                        ? {
+                            label: 'Missed',
+                            interval: null,
+                            badgeClass: 'rating-btn-again',
+                            cardClass: 'swipe-card-again',
+                            fillClass: 'swipe-fill-again',
+                            icon: RotateCcw,
+                          }
+                        : null;
+
+          const nextTierLabel =
+            swipePreview.nextTierAction === 'easy'
+              ? 'Easy'
+              : swipePreview.nextTierAction === 'again'
                 ? 'Again'
-                : swipeAction === 'got-it'
-                  ? 'Got it'
-                  : swipeAction === 'missed'
-                    ? 'Missed'
-                    : null;
-          const swipeIsPositive = swipeAction === 'good' || swipeAction === 'got-it';
+                : null;
+
+          const swipeStatusHint = !swipeVisual
+            ? null
+            : !swipePreview.committed
+              ? `Keep swiping for ${swipeVisual.label}`
+              : nextTierLabel
+                ? `Release for ${swipeVisual.label} · Pull further for ${nextTierLabel}`
+                : `Release to rate ${swipeVisual.label}`;
+
+          const swipeBarPct = !swipePreview.committed
+            ? Math.round(swipePreview.commitProgress * 100)
+            : nextTierLabel
+              ? Math.round(swipePreview.nextTierProgress * 100)
+              : 100;
 
           const cardTransformStyle: React.CSSProperties | undefined =
             cardDragX !== 0 && !reduced
@@ -942,32 +1043,70 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                     transition: reduced ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
                   };
 
+          const regionalLabel =
+            currentCard.region === 'CH'
+              ? 'Switzerland (CH)'
+              : currentCard.region === 'AT'
+                ? 'Austria (AT)'
+                : null;
+
           return (
-            <div
-              ref={cardSurfaceRef}
-              onPointerDown={handleCardPointerDown}
-              onPointerMove={handleCardPointerMove}
-              onPointerUp={handleCardPointerEnd}
-              onPointerCancel={handleCardPointerEnd}
-              style={cardTransformStyle}
-              data-testid="flashcard-surface"
-              className="relative flex-1 min-h-0 flex flex-col rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden touch-pan-y"
-            >
-              {/* Live Swipe Rating Indicator Badge (only visible while actively swiping a revealed card) */}
-              {swipeLabel && (
+            <div className="relative flex-1 min-h-0 flex flex-col gap-2.5">
+              {/* Stationary Floating Live Swipe Difficulty Banner (never slides off-screen while dragging) */}
+              {swipeVisual && (
                 <div
-                  aria-hidden="true"
+                  aria-live="polite"
                   data-testid="card-swipe-cue"
-                  style={{ opacity: Math.max(0.25, swipeProgress) }}
-                  className={`pointer-events-none absolute top-4 z-20 rounded-xl border px-3 py-1.5 text-xs font-bold tracking-tight shadow-xs ${
-                    swipeIsPositive
-                      ? 'left-4 rating-btn-good'
-                      : 'right-4 rating-btn-again'
-                  }`}
+                  style={{
+                    opacity: swipePreview.committed ? 1 : Math.max(0.78, swipePreview.commitProgress),
+                  }}
+                  className={`pointer-events-none absolute inset-x-2.5 sm:inset-x-5 top-3 z-30 rounded-2xl border px-3.5 py-2.5 shadow-md transition-colors duration-100 ${swipeVisual.badgeClass}`}
                 >
-                  {swipeLabel}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <swipeVisual.icon className="w-4 h-4 shrink-0" />
+                      <span className="font-display text-sm font-bold tracking-tight truncate">
+                        {swipeVisual.label}
+                      </span>
+                      {settings.showButtonIntervals && swipeVisual.interval && (
+                        <span className="font-mono-num text-xs opacity-85 shrink-0">
+                          · {swipeVisual.interval}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] font-semibold opacity-90 shrink-0">
+                      {swipePreview.committed ? 'Ready' : 'Swiping'}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full rounded-full bg-current/15 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-75 ${swipeVisual.fillClass}`}
+                      style={{ width: `${Math.max(8, swipeBarPct)}%` }}
+                    />
+                  </div>
+                  {swipeStatusHint && (
+                    <p className="mt-1.5 text-[11px] font-medium leading-tight opacity-90">
+                      {swipeStatusHint}
+                    </p>
+                  )}
                 </div>
               )}
+
+              {/* Draggable Flashcard Surface */}
+              <div
+                ref={cardSurfaceRef}
+                onPointerDown={handleCardPointerDown}
+                onPointerMove={handleCardPointerMove}
+                onPointerUp={handleCardPointerEnd}
+                onPointerCancel={handleCardPointerEnd}
+                style={cardTransformStyle}
+                data-testid="flashcard-surface"
+                data-swipe-action={swipeAction ?? ''}
+                data-swipe-committed={swipePreview.committed ? 'true' : 'false'}
+                className={`relative flex-1 min-h-0 flex flex-col rounded-3xl border bg-[var(--bg-surface)] overflow-hidden touch-pan-y transition-[border-color,box-shadow] duration-150 ${
+                  cardDragging ? 'select-none' : ''
+                } ${swipeVisual ? swipeVisual.cardClass : 'border-[var(--border-subtle)]'}`}
+              >
 
               {/* Thin Accent Top Progress Bar */}
               <div className="h-1.5 w-full bg-[var(--ring-track)] shrink-0">
@@ -990,6 +1129,12 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                     <span>{disciplineDisplay}</span>
                     <span className="mx-1.5" aria-hidden="true">·</span>
                     <span>L{currentCard.level}</span>
+                    {(currentCard.region === 'CH' || currentCard.region === 'AT') && (
+                      <>
+                        <span className="mx-1.5" aria-hidden="true">·</span>
+                        <span className="font-semibold text-[var(--accent)]">{currentCard.region}</span>
+                      </>
+                    )}
                   </p>
                 )}
 
@@ -1071,12 +1216,18 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                   </p>
                 )}
 
-                {/* Quiet Usage Example, Gym Explanation & Personal Mnemonic Note */}
-                {(hasUsage || explanationText || hasPersonalNote) && (
+                {/* Quiet Usage Example, Regional Note, Gym Explanation & Personal Mnemonic Note */}
+                {(hasUsage || explanationText || hasPersonalNote || regionalLabel) && (
                   <div
                     className="mt-5 pt-4 border-t border-[var(--border-subtle)] space-y-2.5"
                     data-testid="card-context"
                   >
+                    {regionalLabel && (
+                      <p className="text-[11px] font-semibold text-[var(--accent)]">
+                        Regional usage · {regionalLabel}
+                      </p>
+                    )}
+
                     {hasUsage && currentCard.usageDe && (
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -1124,30 +1275,31 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                   </div>
                 )}
               </div>
-            )}
-          </div>
+                )}
+                </div>
+              </div>
 
-          {/* Transient Thumb-Zone Undo Toast (for swipe-rates, bury, hide) */}
-          {undoToastLabel && undoStack.length > 0 && (
-            <div
-              role="status"
-              data-testid="session-undo-toast"
-              className="mx-4 sm:mx-8 mb-2 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs shrink-0"
-            >
-              <span className="text-[var(--text-secondary)] font-medium">{undoToastLabel}</span>
-              <button
-                type="button"
-                onClick={handleUndo}
-                className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] hover:underline cursor-pointer min-h-[32px] px-1"
-              >
-                <Undo2 className="w-3.5 h-3.5" />
-                <span>Undo</span>
-              </button>
-            </div>
-          )}
+              {/* Transient Thumb-Zone Undo Toast (stationary below card) */}
+              {undoToastLabel && undoStack.length > 0 && (
+                <div
+                  role="status"
+                  data-testid="session-undo-toast"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs shrink-0"
+                >
+                  <span className="text-[var(--text-secondary)] font-medium">{undoToastLabel}</span>
+                  <button
+                    type="button"
+                    onClick={handleUndo}
+                    className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] hover:underline cursor-pointer min-h-[32px] px-1"
+                  >
+                    <Undo2 className="w-3.5 h-3.5" />
+                    <span>Undo</span>
+                  </button>
+                </div>
+              )}
 
-          {/* Pinned Thumb-Zone Footer Controls */}
-          <div className="shrink-0 border-t border-[var(--border-subtle)]/70 bg-[var(--bg-surface)] px-4 sm:px-8 pt-3.5 pb-4 pb-safe">
+              {/* Stationary Pinned Thumb-Zone Footer Controls */}
+              <div className="shrink-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 sm:px-6 pt-3 pb-3.5 pb-safe">
             {!revealed ? (
               <button
                 type="button"
@@ -1161,14 +1313,28 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                 <button
                   type="button"
                   onClick={() => handleTestAnswer(false)}
-                  className="flex flex-col items-center justify-center rounded-2xl border px-4 py-3 min-h-[56px] transition-all active:scale-[0.98] cursor-pointer rating-btn-again"
+                  data-swipe-highlighted={swipeAction === 'missed' ? 'true' : 'false'}
+                  className={`flex flex-col items-center justify-center rounded-2xl border px-4 py-3 min-h-[56px] transition-all duration-150 active:scale-[0.98] cursor-pointer rating-btn-again ${
+                    swipeAction === 'missed'
+                      ? 'rating-btn-swipe-active'
+                      : swipeAction
+                        ? 'opacity-35 scale-[0.97]'
+                        : ''
+                  }`}
                 >
                   <span className="text-sm font-semibold">Missed</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleTestAnswer(true)}
-                  className="flex flex-col items-center justify-center rounded-2xl border px-4 py-3 min-h-[56px] transition-all active:scale-[0.98] cursor-pointer rating-btn-good"
+                  data-swipe-highlighted={swipeAction === 'got-it' ? 'true' : 'false'}
+                  className={`flex flex-col items-center justify-center rounded-2xl border px-4 py-3 min-h-[56px] transition-all duration-150 active:scale-[0.98] cursor-pointer rating-btn-good ${
+                    swipeAction === 'got-it'
+                      ? 'rating-btn-swipe-active'
+                      : swipeAction
+                        ? 'opacity-35 scale-[0.97]'
+                        : ''
+                  }`}
                 >
                   <span className="text-sm font-semibold">Got it</span>
                 </button>
@@ -1180,12 +1346,22 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
               >
                 {srsButtons.map((btn) => {
                   const preview = ratingPreviews?.[btn.rating];
+                  const isSwipeHighlighted = swipeAction === btn.rating;
+                  const isSwipeDimmed = Boolean(swipeAction) && !isSwipeHighlighted;
                   return (
                     <button
                       key={btn.rating}
                       type="button"
                       onClick={() => handleSrsAnswer(btn.rating)}
-                      className={`flex flex-col items-center justify-center rounded-2xl border px-1.5 py-2.5 sm:py-3 min-h-[58px] transition-all duration-150 active:scale-[0.97] cursor-pointer ${btn.className}`}
+                      data-rating={btn.rating}
+                      data-swipe-highlighted={isSwipeHighlighted ? 'true' : 'false'}
+                      className={`flex flex-col items-center justify-center rounded-2xl border px-1.5 py-2.5 sm:py-3 min-h-[58px] transition-all duration-150 active:scale-[0.97] cursor-pointer ${btn.className} ${
+                        isSwipeHighlighted
+                          ? 'rating-btn-swipe-active'
+                          : isSwipeDimmed
+                            ? 'opacity-35 scale-[0.97]'
+                            : ''
+                      }`}
                     >
                       <span className="text-sm font-semibold leading-tight whitespace-nowrap">
                         {btn.label}
@@ -1203,7 +1379,9 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
 
             {revealed && settings.enableSwipeGestures && (
               <p className="mt-2 sm:hidden text-center text-[11px] text-[var(--text-muted)]">
-                Swipe left {isTestMode ? 'Missed' : 'Again'} · Swipe right {isTestMode ? 'Got it' : 'Good'}
+                {isTestMode
+                  ? 'Swipe left: Missed · Swipe right: Got it'
+                  : 'Swipe left: Hard → Again · Swipe right: Good → Easy'}
               </p>
             )}
 

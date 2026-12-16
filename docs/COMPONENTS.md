@@ -38,12 +38,12 @@ All UI components live in `src/components/`. Every interactive element uses nati
   - 2×2 quick actions: **Edit card** (opens `CardEditorModal` directly over the session), **Ask in the gym** toggle, **Bury today** (skip until tomorrow, supports Undo), and **Hide card** (suspend permanently, supports Undo).
   - **Personal note / mnemonic** editor saved per card and shown quietly on reveal.
   - **Card info** (State, Ease %, Interval, Reps · Lapses, Leech flag at `>= 4` lapses) + inline 2-tap **Reset card** back to New.
-- **Revealed Content**: Hairline divider, bold answer with German audio button, optional FIG abbreviations, and revealed context block (`usageDe` with dedicated speaker button, `usageEn`, `explanation`, plus user's personal note).
-- **Thumb-Zone Footer**:
+- **Revealed Content**: Hairline divider, bold answer with German audio button, optional FIG abbreviations, quiet regional indicator when `region` is `'CH'` or `'AT'`, and revealed context block (`usageDe` with dedicated speaker button, `usageEn`, `explanation`, plus user's personal note).
+- **Thumb-Zone Footer (Stationary)**:
   - Unrevealed: full-width **Show Answer** button.
-  - SRS mode: 4 distinctly color-coded rating buttons (`Again`, `Hard`, `Good`, `Easy`) with live interval previews.
+  - SRS mode: 4 distinctly color-coded rating buttons (`Again`, `Hard`, `Good`, `Easy`) with live interval previews; during a swipe drag, the targeted button highlights (`rating-btn-swipe-active`) while the other three dim.
   - Test mode: 2-button (`Missed`, `Got it`) bar; completion summary lists missed cards with a 1-tap **Retry Missed** button.
-- **Touch Gestures & Undo Toast**: Swipe up anywhere on an unrevealed card to reveal; after reveal, swipe right (`Good` / `Got it`) or left (`Again` / `Missed`) with live directional feedback badges, or double-tap the revealed answer to replay German pronunciation. Swipe-rating, burying, or hiding displays a 2.6-second thumb-zone Undo toast (`[data-testid="session-undo-toast"]`). Card Options also supports swipe-down-to-dismiss on mobile.
+- **Touch Gestures, Rich Visual HUD & Undo Toast**: Swipe up anywhere on an unrevealed card to reveal; after reveal, dragging the card left (`Hard → Again`) or right (`Good → Easy`; or `Missed` / `Got it` in Test mode) tilts the card with a semantic colored border while displaying a stationary floating difficulty HUD (`[data-testid="card-swipe-cue"]`) with icon, rating name, live next interval, progress bar, release/pull-further hint, and haptic tier detents. Double-tap the revealed answer to replay German pronunciation. Swipe-rating, burying, or hiding displays a 2.6-second thumb-zone Undo toast (`[data-testid="session-undo-toast"]`). Card Options also supports swipe-down-to-dismiss on mobile.
 - **Keyboard Shortcuts**: `Space`/`Enter` reveal, `1`–`4` rate (`Space` = Good), `A` speak German, `Z` (or `Cmd/Ctrl+Z`) undo, `Esc` close modal/sheet or session.
 
 ## `CardEditorModal.tsx`
@@ -58,15 +58,16 @@ All UI components live in `src/components/`. Every interactive element uses nati
   - Dedicated **"Ask in the gym"** folder bar with live card count, **Browse**, and **Study** buttons.
   - Two symmetrical 5-column segmented rows: **Track** (`All | Common | MAG | WAG | Body`) and **Level** (`All | L1 | L2 | L3 | L4`).
   - **Study Filter** (due cards in filter) and **Test (N)** (strictly studied cards in filter, capped by `testCardLimit`; disabled when 0 studied).
-  - **Thematic Sections & Expandable Subcategories**: Categories are grouped into 4 thematic sections (`Gymnastics Foundations`, `Apparatus & Skills`, `Execution & Competition`, `Body, Conditioning & Recovery`, plus conditional `Custom Topics`). Tapping a category expands its curated subcategories (`aria-expanded`, rotating `ChevronDown`), each offering 1-tap **Browse**, **Study**, and studied-only **Test**, plus a quick **Browse all N** link.
+  - **Expandable Thematic Groups & Subcategories**: Categories are organized into 5 expandable accordion groups (`Gymnastics Foundations`, `Apparatus & Skills`, `Execution & Competition`, `Gym Hall & Coaching`, `Body, Conditioning & Recovery`, plus conditional `Custom Topics`). Every group header provides 1-tap whole-group **Study** and studied-only **Test** buttons alongside an expandable drawer (`aria-expanded`, rotating `ChevronDown`). Expanding a group reveals its categories, each expandable into curated subcategories with 1-tap **Browse**, **Study**, studied-only **Test**, and **Browse all N**.
 
 ## `ProgressView.tsx`
-- **Purpose**: Compact progress & workload overview.
+- **Purpose**: Compact, editable progress & workload overview.
 - **Sections**:
-  - 4-card KPI grid (Streak, Today, Mastered, Recall).
+  - Header with 1-tap **Edit stats** button (`[data-testid="edit-stats-btn"]`) opening a swipe-down-dismissible **Edit Stats** sheet (`[data-testid="stats-editor-sheet"]`) to update the **Daily goal** and edit or clear any day in the last 14 days (`Reviewed`, `Passed`, `New learned`, `Mark goal met`, `Clear day`), recalculating Streak, Today, and Recall live.
+  - 4-card KPI grid (Streak, clickable Today card, Mastered, Recall).
   - Conditional **Difficult cards (N)** 1-tap drill trigger (shown only when studied cards have `lapses >= 2` or `easeFactor <= 1.9`).
-  - Compact Maturity bar + tabbed **Last 14d | Next 7d** chart card (historical activity and Anki-style 7-day due workload forecast).
-  - Tabbed `Levels | Categories` mastery breakdown card.
+  - Compact Maturity bar + tabbed **Last 14d | Next 7d** chart card (each 14-day bar is clickable to edit that specific day directly; Next 7d shows Anki-style due workload forecast).
+  - Tabbed `Levels | Categories` mastery breakdown card where tapping any row expands inline **Mark mastered**, **Mark learning**, and 2-tap **Reset** controls.
 
 ## `SettingsView.tsx`
 - **Purpose**: Clean, phone-first settings screen avoiding long scroll walls.
@@ -79,7 +80,7 @@ All UI components live in `src/components/`. Every interactive element uses nati
   3. **Deck, Import & Backup**: Library counts (`active · hidden · custom`), quick **Hidden (N)** & **Browse** buttons, CSV/JSON file import with preview, JSON backup export/restore (including personal notes), `PWAInstallButton`, and inline two-step Reset Progress.
 
 ## `DeckBrowserModal.tsx`
-- **Purpose**: Full paginated card browser over all 870+ terms (including `Inbox`, custom, edited, gym-flagged, and hidden cards) accessible directly from Categories (whole category or specific subcategory), LearnHome's Inbox reminder, or Settings without starting a session. Supports swipe-down-to-dismiss on mobile.
+- **Purpose**: Full paginated card browser over all 1,112+ terms (including `Inbox`, custom, edited, gym-flagged, and hidden cards) accessible directly from Categories (whole category or specific subcategory), LearnHome's Inbox reminder, or Settings without starting a session. Supports swipe-down-to-dismiss on mobile.
 - **Features**: Live text search, filter dropdown (`All`, `Inbox (N)`, `Ask in the gym (N)`, `Common MAG+WAG`, `MAG`, `WAG`, `Body & Pain`, `Hidden (N)`), optional clearable category & subcategory scope breadcrumb (`Whole category` / `Show all`), paginated loading (**Show more** / **Show all**) with no hard cap, inline **Add** form (blank category routes to `Inbox`), German audio playback, **Ask in the gym** toggle, **Edit** button (`CardEditorModal`), **Hide / Unhide** toggle, and delete button for custom cards.
 
 ## `PWAInstallButton.tsx`

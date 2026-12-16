@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_SETTINGS,
   DAY_MS,
+  applyBulkCardStatus,
   buildStudyQueue,
   computeStreak,
   createInitialProgress,
@@ -11,12 +12,15 @@ import {
   getDifficultCardIds,
   getLocalDateKey,
   getNext7DaysForecast,
+  isCardLearning,
   isCardLeech,
+  isCardMastered,
   isCardStudied,
   mixQueueCards,
   parseStepsString,
   previewRatings,
   resolveCardDirection,
+  sanitizeDayRecord,
   scheduleCard,
   simulateRepetitionGrowth,
 } from './srs';
@@ -491,3 +495,28 @@ test('buildStudyQueue mixes due cards from previous days with new cards across t
   const mixedAgain = mixQueueCards(queue.dueReviewIds, queue.newIds, getLocalDateKey(now));
   assert.deepEqual(queue.orderedIds, mixedAgain);
 });
+
+test('applyBulkCardStatus and sanitizeDayRecord cleanly edit mastery and daily activity stats', () => {
+  const now = 1_750_000_000_000;
+  const masteredMap = applyBulkCardStatus({}, ['c1', 'c2'], 'mastered', DEFAULT_SETTINGS, now);
+  assert.equal(isCardMastered(masteredMap['c1']), true);
+  assert.equal(isCardMastered(masteredMap['c2']), true);
+  assert.equal(isCardStudied(masteredMap['c1']), true);
+
+  const learningMap = applyBulkCardStatus(masteredMap, ['c2'], 'learning', DEFAULT_SETTINGS, now);
+  assert.equal(isCardMastered(learningMap['c1']), true);
+  assert.equal(isCardLearning(learningMap['c2']), true);
+  assert.equal(isCardMastered(learningMap['c2']), false);
+
+  const resetMap = applyBulkCardStatus(learningMap, ['c1', 'c2'], 'new', DEFAULT_SETTINGS, now);
+  assert.equal(resetMap['c1'], undefined);
+  assert.equal(resetMap['c2'], undefined);
+
+  assert.equal(sanitizeDayRecord({ reviewed: 0, passed: 5, newLearned: 2 }), null);
+  assert.deepEqual(sanitizeDayRecord({ reviewed: 12, passed: 15, newLearned: 20 }), {
+    reviewed: 12,
+    passed: 12,
+    newLearned: 12,
+  });
+});
+
