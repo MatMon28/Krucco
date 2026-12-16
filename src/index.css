@@ -382,6 +382,71 @@
   box-shadow: 0 0 0 2px currentColor;
 }
 
+/* Anki Live Session Counter Colors (New / Learn / Due — Light + Dark contrast) */
+.anki-count-new {
+  color: #1d558f;
+}
+.dark .anki-count-new {
+  color: #94c6fa;
+}
+.anki-count-learn {
+  color: #9e2a38;
+}
+.dark .anki-count-learn {
+  color: #fca5af;
+}
+.anki-count-due {
+  color: #1d6b45;
+}
+.dark .anki-count-due {
+  color: #8ce2b7;
+}
+
+/* Anki Type-in-the-Answer Diff Highlights (Light + Dark) */
+.type-diff-match {
+  background-color: #e8f6ee;
+  color: #1d6b45;
+}
+.dark .type-diff-match {
+  background-color: #173024;
+  color: #8ce2b7;
+}
+.type-diff-wrong {
+  background-color: #fdecef;
+  color: #9e2a38;
+  text-decoration: line-through;
+}
+.dark .type-diff-wrong {
+  background-color: #381c21;
+  color: #fca5af;
+  text-decoration: line-through;
+}
+.type-diff-missing {
+  background-color: #fdf3e3;
+  color: #94530e;
+}
+.dark .type-diff-missing {
+  background-color: #352614;
+  color: #fcd38d;
+}
+
+/* Anki 12-Week Study Heatmap Intensity Scale (Adapts to active accent & Light/Dark) */
+.heatmap-cell-0 {
+  background-color: var(--ring-track);
+}
+.heatmap-cell-1 {
+  background-color: color-mix(in srgb, var(--accent) 26%, var(--bg-surface));
+}
+.heatmap-cell-2 {
+  background-color: color-mix(in srgb, var(--accent) 50%, var(--bg-surface));
+}
+.heatmap-cell-3 {
+  background-color: color-mix(in srgb, var(--accent) 76%, var(--bg-surface));
+}
+.heatmap-cell-4 {
+  background-color: var(--accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

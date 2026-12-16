@@ -77,7 +77,7 @@ export default defineConfig(({command}) => {
           short_name: 'Krucco',
           description:
             'Minimalist offline-first German artistic gymnastics flashcards with authentic Anki spaced repetition.',
-          theme_color: '#C95B63',
+          theme_color: '#FAF8F8',
           background_color: '#FAF8F8',
           display: 'standalone',
           start_url: './',

@@ -4,7 +4,10 @@ import {
   applyEdgeResistance,
   cardSwipeCommitDistance,
   cardSwipeDeepDistance,
+  classifyCardSwipeAxis,
+  computeCardDragTransform,
   resolveCardSwipeAction,
+  resolveCardSwipeOutcome,
   resolveCardSwipePreview,
   shouldCommitHorizontalSwipe,
   shouldDismissSheet,
@@ -164,4 +167,135 @@ test('edge resistance dampens drags past first/last tab and sheet dismiss honors
   assert.equal(shouldDismissSheet(50, 0.6), true);
   assert.equal(shouldDismissSheet(30, 0.2), false);
   assert.equal(shouldDismissSheet(-20, 0.9), false);
+});
+
+test('cancelled gestures never commit a rating and directional outcomes match preview tiers', () => {
+  // pointercancel / touchcancel with negative jump MUST NEVER commit Hard or Again
+  assert.equal(
+    resolveCardSwipeOutcome({
+      dx: -100,
+      width: 390,
+      elapsedMs: 180,
+      instantVelocityPxPerMs: -0.5,
+      isTestMode: false,
+      cancelled: true,
+    }),
+    null
+  );
+  assert.equal(
+    resolveCardSwipeOutcome({
+      dx: 165,
+      width: 390,
+      elapsedMs: 250,
+      instantVelocityPxPerMs: 0.4,
+      isTestMode: false,
+      cancelled: true,
+    }),
+    null
+  );
+
+  // Pulling back right from deep left (-150 -> -95 with positive velocity) commits Hard, NOT Again
+  assert.equal(
+    resolveCardSwipeOutcome({
+      dx: -95,
+      width: 390,
+      elapsedMs: 420,
+      instantVelocityPxPerMs: 0.75,
+      isTestMode: false,
+    }),
+    'hard'
+  );
+
+  // Deliberate drags across all 4 SRS outcomes
+  assert.equal(
+    resolveCardSwipeOutcome({
+      dx: -95,
+      width: 390,
+      elapsedMs: 360,
+      instantVelocityPxPerMs: -0.2,
+      isTestMode: false,
+    }),
+    'hard'
+  );
+  assert.equal(
+    resolveCardSwipeOutcome({
+      dx: -165,
+      width: 390,
+      elapsedMs: 420,
+      instantVelocityPxPerMs: -0.25,
+      isTestMode: false,
+    }),
+    'again'
+  );
+  assert.equal(
+    resolveCardSwipeOutcome({
+      dx: 95,
+      width: 390,
+      elapsedMs: 360,
+      instantVelocityPxPerMs: 0.2,
+      isTestMode: false,
+    }),
+    'good'
+  );
+  assert.equal(
+    resolveCardSwipeOutcome({
+      dx: 165,
+      width: 390,
+      elapsedMs: 420,
+      instantVelocityPxPerMs: 0.25,
+      isTestMode: false,
+    }),
+    'easy'
+  );
+
+  // Quick left flick commits Again; quick right flick commits Good
+  assert.equal(
+    resolveCardSwipeOutcome({
+      dx: -55,
+      width: 390,
+      elapsedMs: 110,
+      instantVelocityPxPerMs: -0.65,
+      isTestMode: false,
+    }),
+    'again'
+  );
+  assert.equal(
+    resolveCardSwipeOutcome({
+      dx: 55,
+      width: 390,
+      elapsedMs: 110,
+      instantVelocityPxPerMs: 0.65,
+      isTestMode: false,
+    }),
+    'good'
+  );
+});
+
+test('classifyCardSwipeAxis and computeCardDragTransform support natural mobile thumb arcs', () => {
+  // Natural slight diagonal thumb swipe on non-scrollable card locks horizontal
+  assert.equal(
+    classifyCardSwipeAxis({ dx: 14, dy: 12, canScrollVertically: false }),
+    'horizontal'
+  );
+  // Steep vertical drag on scrollable card yields to vertical scroll
+  assert.equal(
+    classifyCardSwipeAxis({ dx: 6, dy: 18, canScrollVertically: true }),
+    'vertical'
+  );
+  // Horizontal drag on scrollable card still locks horizontal
+  assert.equal(
+    classifyCardSwipeAxis({ dx: -16, dy: 6, canScrollVertically: true }),
+    'horizontal'
+  );
+
+  const rightTransform = computeCardDragTransform(100);
+  const leftTransform = computeCardDragTransform(-100);
+  assert.equal(rightTransform.x, 100);
+  assert.equal(leftTransform.x, -100);
+  assert.equal(rightTransform.y, leftTransform.y);
+  assert.ok(rightTransform.rotateDeg > 3.5);
+  assert.equal(leftTransform.rotateDeg, -rightTransform.rotateDeg);
+  // Clamping at extreme offsets
+  assert.equal(computeCardDragTransform(500).x, 220);
+  assert.equal(computeCardDragTransform(-500).x, -220);
 });

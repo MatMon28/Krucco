@@ -328,6 +328,14 @@ export default function App() {
     });
   }, []);
 
+  const handleToggleTypeAnswer = useCallback(() => {
+    setSettings((prev) => {
+      const next = { ...prev, typeAnswerMode: !prev.typeAnswerMode };
+      saveSettings(next);
+      return next;
+    });
+  }, []);
+
   const handleHideCard = useCallback((cardId: string) => {
     setHiddenCardIds((prev) => {
       if (prev.includes(cardId)) return prev;
@@ -751,6 +759,7 @@ export default function App() {
           onSaveCardOverride={handleSaveCardOverride}
           onResetCardOverride={handleResetCardOverride}
           onResetCard={handleResetSingleCard}
+          onToggleTypeAnswer={handleToggleTypeAnswer}
           onClose={() => {
             setClockTick(Date.now());
             setActiveSession(null);

@@ -225,3 +225,99 @@ export function applyEdgeResistance(pull: number, hasNeighbor: boolean, travel: 
   }
   return Math.max(-28, Math.min(28, pull * 0.2));
 }
+
+export type CardSwipeAxis = 'none' | 'horizontal' | 'vertical';
+
+/**
+ * Classifies whether an initial touch/pointer move on a revealed flashcard should lock
+ * to horizontal rating swipe or yield to vertical scrolling.
+ * On non-scrollable cards, natural curved thumb arcs still lock horizontally reliably.
+ */
+export function classifyCardSwipeAxis(params: {
+  dx: number;
+  dy: number;
+  canScrollVertically: boolean;
+}): CardSwipeAxis {
+  const absDx = Math.abs(params.dx);
+  const absDy = Math.abs(params.dy);
+
+  if (params.canScrollVertically) {
+    if (absDy > 12 && absDy > absDx * 1.15) return 'vertical';
+    if (absDx >= SWIPE_LOCK_DISTANCE && absDx >= absDy * SWIPE_LOCK_RATIO) {
+      return 'horizontal';
+    }
+    return 'none';
+  }
+
+  // Card fits on screen without vertical scrolling: only yield to unmistakable vertical drags
+  if (absDy > 28 && absDy > absDx * 1.8) return 'vertical';
+  if (absDx >= SWIPE_LOCK_DISTANCE && absDx >= absDy * 0.9) {
+    return 'horizontal';
+  }
+  return 'none';
+}
+
+export interface CardDragTransform {
+  x: number;
+  y: number;
+  rotateDeg: number;
+}
+
+export const CARD_DRAG_MAX_OFFSET = 220;
+
+/**
+ * Computes smooth physical card translation and rotation for a given horizontal drag delta.
+ */
+export function computeCardDragTransform(dx: number): CardDragTransform {
+  const clamped = Math.max(-CARD_DRAG_MAX_OFFSET, Math.min(CARD_DRAG_MAX_OFFSET, dx));
+  const x = Math.round(clamped * 10) / 10;
+  const y = Math.round(Math.min(18, Math.abs(clamped) * 0.05) * 10) / 10;
+  const rotateDeg = Math.round(clamped * 0.042 * 100) / 100;
+  return { x, y, rotateDeg };
+}
+
+/**
+ * Resolves the final flashcard swipe rating when a gesture ends or cancels.
+ * Cancelled gestures (pointercancel / touchcancel / blur) ALWAYS return null.
+ * Fast flicks require movement in the same direction as dx so pulling back from a deep tier
+ * to an inner tier never misfires the deep rating.
+ */
+export function resolveCardSwipeOutcome(params: {
+  dx: number;
+  width: number;
+  elapsedMs: number;
+  instantVelocityPxPerMs: number;
+  isTestMode: boolean;
+  cancelled?: boolean;
+}): CardSwipeAction | null {
+  if (params.cancelled) return null;
+  if (params.dx === 0) return null;
+
+  const absDx = Math.abs(params.dx);
+  const elapsed = Math.max(1, params.elapsedMs);
+  const avgSpeed = absDx / elapsed;
+  const dir = Math.sign(params.dx);
+  // Only count instant velocity that moves in the same direction as the drag
+  const directionalVelocity = Math.max(0, params.instantVelocityPxPerMs * dir);
+
+  const committed = shouldCommitHorizontalSwipe({
+    distance: params.dx,
+    width: params.width,
+    elapsedMs: elapsed,
+    instantVelocityPxPerMs: directionalVelocity,
+    mode: 'card',
+  });
+
+  if (!committed) return null;
+
+  const isFastFlick =
+    absDx >= CARD_SWIPE_FLICK_MIN &&
+    elapsed <= 280 &&
+    (directionalVelocity >= CARD_SWIPE_FLICK_SPEED || avgSpeed >= CARD_SWIPE_FLICK_SPEED);
+
+  return resolveCardSwipeAction(params.dx, params.isTestMode, {
+    width: params.width,
+    isFastFlick,
+  });
+}
+

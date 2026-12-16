@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
+  buildStudyHeatmap,
   computeDeckHealth,
   computeLongestStreak,
   computePeriodAnalytics,
@@ -8,6 +9,7 @@ import {
   resolveDateRange,
   shiftDateKey,
   type ChartBucket,
+  type HeatmapCell,
   type StatsRangePreset,
 } from '../domain/analytics';
 import {
@@ -77,7 +79,30 @@ export const ProgressView: React.FC<ProgressViewProps> = React.memo(({
   const [chartTab, setChartTab] = useState<'activity' | 'forecast'>('activity');
   const [chartMetric, setChartMetric] = useState<'cards' | 'reviews'>('cards');
   const [selectedBucketId, setSelectedBucketId] = useState<string | null>(null);
+  const [selectedHeatmapDate, setSelectedHeatmapDate] = useState<string | null>(null);
   const [breakdownTab, setBreakdownTab] = useState<'level' | 'category'>('level');
+
+  const heatmap = useMemo(
+    () =>
+      buildStudyHeatmap({
+        dailyStats,
+        progressMap,
+        dailyGoal,
+        weeksCount: 12,
+        nowMs: now,
+      }),
+    [dailyStats, progressMap, dailyGoal, now]
+  );
+
+  const selectedHeatmapCell = useMemo<HeatmapCell | null>(() => {
+    const targetKey = selectedHeatmapDate ?? heatmap.todayKey;
+    for (const week of heatmap.weeks) {
+      for (const day of week.days) {
+        if (day.dateKey === targetKey) return day;
+      }
+    }
+    return null;
+  }, [heatmap, selectedHeatmapDate]);
 
   const activeRange = useMemo(
     () =>
@@ -909,6 +934,117 @@ export const ProgressView: React.FC<ProgressViewProps> = React.memo(({
           </dl>
         </section>
       </div>
+
+      {/* Anki-Style 12-Week Study Heatmap */}
+      <section
+        aria-label="12-week study heatmap"
+        data-testid="study-heatmap"
+        className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
+              Study Heatmap
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums">
+              {heatmap.totalActiveDays} active {heatmap.totalActiveDays === 1 ? 'day' : 'days'} ·{' '}
+              {heatmap.totalCards} {heatmap.totalCards === 1 ? 'card' : 'cards'} in the last 12 weeks
+            </p>
+          </div>
+          {selectedHeatmapCell && (
+            <p
+              data-testid="heatmap-selected-detail"
+              className="font-mono-num text-[11px] font-medium text-[var(--text-secondary)] bg-[var(--bg-subtle)] rounded-lg px-2.5 py-1"
+            >
+              {selectedHeatmapCell.isToday ? 'Today' : selectedHeatmapCell.label}:{' '}
+              <span className="text-[var(--text-primary)] font-semibold">
+                {selectedHeatmapCell.cardsCount}
+              </span>{' '}
+              {selectedHeatmapCell.cardsCount === 1 ? 'card' : 'cards'}
+              {selectedHeatmapCell.reviewsCount > selectedHeatmapCell.cardsCount
+                ? ` · ${selectedHeatmapCell.reviewsCount} rev`
+                : ''}
+            </p>
+          )}
+        </div>
+
+        {/* 12-Week × 7-Day Grid (Mon–Sun rows, fits 390px cleanly without horizontal overflow) */}
+        <div className="mt-4 flex gap-2">
+          <div
+            aria-hidden="true"
+            className="grid grid-rows-7 gap-1 pt-4 text-[10px] text-[var(--text-muted)] shrink-0 leading-none select-none"
+          >
+            <span className="flex items-center">Mon</span>
+            <span className="flex items-center" />
+            <span className="flex items-center">Wed</span>
+            <span className="flex items-center" />
+            <span className="flex items-center">Fri</span>
+            <span className="flex items-center" />
+            <span className="flex items-center">Sun</span>
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <div className="grid grid-cols-12 gap-1 mb-1 h-3 items-end">
+              {heatmap.weeks.map((week) => (
+                <span
+                  key={week.weekKey}
+                  className="text-[10px] text-[var(--text-muted)] leading-none truncate"
+                >
+                  {week.monthLabel ?? ''}
+                </span>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-12 gap-1">
+              {heatmap.weeks.map((week) => (
+                <div key={week.weekKey} className="grid grid-rows-7 gap-1">
+                  {week.days.map((day) => {
+                    const isSelected = selectedHeatmapCell?.dateKey === day.dateKey;
+                    const levelClass = `heatmap-cell-${day.level}`;
+                    return (
+                      <button
+                        key={day.dateKey}
+                        type="button"
+                        disabled={day.isFuture}
+                        onClick={() => {
+                          haptic('light');
+                          setSelectedHeatmapDate(day.dateKey);
+                        }}
+                        aria-label={`${day.label}: ${day.cardsCount} cards studied`}
+                        title={`${day.label}: ${day.cardsCount} cards (${day.reviewsCount} reviews)`}
+                        className={`aspect-square w-full rounded-[4px] transition-transform ${
+                          day.isFuture
+                            ? 'opacity-25 bg-[var(--ring-track)] cursor-default'
+                            : `${levelClass} cursor-pointer hover:scale-110`
+                        } ${
+                          isSelected
+                            ? 'ring-2 ring-[var(--text-primary)] ring-offset-1 ring-offset-[var(--bg-surface)]'
+                            : day.isToday
+                              ? 'ring-1 ring-[var(--accent)]'
+                              : ''
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+          <span>Tap any day to inspect</span>
+          <div className="flex items-center gap-1" aria-hidden="true">
+            <span className="mr-0.5">Less</span>
+            <span className="h-2.5 w-2.5 rounded-[3px] heatmap-cell-0" />
+            <span className="h-2.5 w-2.5 rounded-[3px] heatmap-cell-1" />
+            <span className="h-2.5 w-2.5 rounded-[3px] heatmap-cell-2" />
+            <span className="h-2.5 w-2.5 rounded-[3px] heatmap-cell-3" />
+            <span className="h-2.5 w-2.5 rounded-[3px] heatmap-cell-4" />
+            <span className="ml-0.5">More</span>
+          </div>
+        </div>
+      </section>
 
       {/* Clean Read-Only Mastery Breakdown (By Level | By Category) */}
       <section

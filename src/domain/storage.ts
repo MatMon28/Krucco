@@ -81,6 +81,10 @@ export function loadSettings(): KruccoSettings {
       typeof stored.enableHaptics === 'boolean'
         ? stored.enableHaptics
         : DEFAULT_SETTINGS.enableHaptics,
+    typeAnswerMode:
+      typeof stored.typeAnswerMode === 'boolean'
+        ? stored.typeAnswerMode
+        : DEFAULT_SETTINGS.typeAnswerMode,
   };
 }
 

@@ -622,3 +622,123 @@ export function computeDeckHealth(
     earliestDateKey,
   };
 }
+
+export interface HeatmapCell {
+  dateKey: string;
+  label: string;
+  cardsCount: number;
+  reviewsCount: number;
+  level: 0 | 1 | 2 | 3 | 4;
+  isToday: boolean;
+  isFuture: boolean;
+}
+
+export interface HeatmapWeek {
+  weekKey: string;
+  monthLabel: string | null;
+  days: HeatmapCell[];
+}
+
+export interface StudyHeatmapData {
+  weeks: HeatmapWeek[];
+  totalActiveDays: number;
+  totalCards: number;
+  totalReviews: number;
+  todayKey: string;
+}
+
+/**
+ * Builds an Anki-style Monday-aligned multi-week study heatmap ending on the current week.
+ * Intensity levels (0..4) scale cleanly against the user's dailyGoal so reaching dailyGoal
+ * lights up full intensity without being washed out by an outlier marathon day.
+ */
+export function buildStudyHeatmap(params: {
+  dailyStats: DailyStatsMap;
+  progressMap: Record<string, CardProgress>;
+  dailyGoal: number;
+  weeksCount?: number;
+  nowMs?: number;
+}): StudyHeatmapData {
+  const { dailyStats, progressMap, dailyGoal, weeksCount = 12, nowMs = Date.now() } = params;
+  const safeWeeks = Math.max(4, Math.min(26, weeksCount));
+  const safeGoal = Math.max(1, dailyGoal);
+
+  const todayKey = getLocalDateKey(nowMs);
+  const todayDate = parseDateKey(todayKey) ?? new Date(nowMs);
+  // Monday-based day index: Mon = 0, Tue = 1, ..., Sun = 6
+  const mondayOffset = (todayDate.getDay() + 6) % 7;
+  const currentWeekMonday = shiftDateKey(todayKey, -mondayOffset);
+  const startKey = shiftDateKey(currentWeekMonday, -(safeWeeks - 1) * 7);
+
+  const weeks: HeatmapWeek[] = [];
+  let totalActiveDays = 0;
+  let totalCards = 0;
+  let totalReviews = 0;
+  let lastLabeledMonth = -1;
+
+  for (let w = 0; w < safeWeeks; w++) {
+    const weekStartKey = shiftDateKey(startKey, w * 7);
+    const weekStartDate = parseDateKey(weekStartKey);
+    let monthLabel: string | null = null;
+    if (weekStartDate) {
+      const m = weekStartDate.getMonth();
+      if (m !== lastLabeledMonth) {
+        monthLabel = MONTH_SHORT[m];
+        lastLabeledMonth = m;
+      }
+    }
+
+    const days: HeatmapCell[] = [];
+    for (let d = 0; d < 7; d++) {
+      const dateKey = shiftDateKey(weekStartKey, d);
+      const isFuture = dateKey > todayKey;
+      const isToday = dateKey === todayKey;
+      const rec = !isFuture ? dailyStats[dateKey] : undefined;
+      const reviewsCount = rec?.reviewed ?? 0;
+      const cardsCount = !isFuture
+        ? getDayUniqueCardCount(dateKey, dailyStats, progressMap)
+        : 0;
+
+      if (!isFuture && (cardsCount > 0 || reviewsCount > 0)) {
+        totalActiveDays += 1;
+        totalCards += cardsCount;
+        totalReviews += reviewsCount;
+      }
+
+      let level: 0 | 1 | 2 | 3 | 4 = 0;
+      const activeMetric = Math.max(cardsCount, reviewsCount > 0 ? 1 : 0);
+      if (!isFuture && activeMetric > 0) {
+        const ratio = activeMetric / safeGoal;
+        if (ratio >= 1) level = 4;
+        else if (ratio >= 0.5) level = 3;
+        else if (ratio >= 0.2) level = 2;
+        else level = 1;
+      }
+
+      days.push({
+        dateKey,
+        label: formatShortDate(dateKey),
+        cardsCount,
+        reviewsCount,
+        level,
+        isToday,
+        isFuture,
+      });
+    }
+
+    weeks.push({
+      weekKey: weekStartKey,
+      monthLabel,
+      days,
+    });
+  }
+
+  return {
+    weeks,
+    totalActiveDays,
+    totalCards,
+    totalReviews,
+    todayKey,
+  };
+}
+

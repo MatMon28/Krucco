@@ -946,9 +946,14 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                     desc: 'Show (1m), (10m), (4d) on rating buttons',
                   },
                   {
+                    key: 'typeAnswerMode',
+                    label: 'Type in the answer',
+                    desc: 'Type German/English answers with umlaut keys and Anki diff check',
+                  },
+                  {
                     key: 'showRemainingCount',
                     label: 'Remaining card counter',
-                    desc: 'Display progress counter in session header',
+                    desc: 'Display live New · Learn · Due counter in session header',
                   },
                 ] as const
               ).map((item) => {

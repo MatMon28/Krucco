@@ -33,11 +33,12 @@ All UI components live in `src/components/`. Every interactive element uses nati
 ## `FlashcardSession.tsx`
 - **Purpose**: Full-viewport (`h-[100svh]`) distraction-free SRS study and test runner.
 - **Layout Invariant**: The prompt `<h2>` (`data-testid="card-prompt"`) is anchored at a fixed top offset (`mt-8 sm:mt-11`) beneath the quiet category/track/level kicker so revealing the answer never shifts the prompt position (even in `Mixed` direction).
-- **Header Controls**: Close (`×`), session title & remaining counter, **Undo last action** (`Undo2` — undoes rating, test answer, hiding, or burying a card), 1-tap **Ask in the gym** quick button (`MessageCircleQuestion`, highlighted in accent when flagged with haptic feedback), and **Card options** (`MoreHorizontal`, showing a subtle dot when the card has a personal note, custom edit, or leech flag).
+- **Header Controls**: Close (`×`), session title & live Anki 3-color queue breakdown (`New · Learn · Due` in SRS mode with the active card's bucket underlined; `done · left` in Test mode), **Undo last action** (`Undo2` — undoes rating, test answer, hiding, or burying a card), 1-tap **Type in the answer** toggle (`Keyboard`), 1-tap **Ask in the gym** quick button (`MessageCircleQuestion`, highlighted in accent when flagged with haptic feedback), and **Card options** (`MoreHorizontal`, showing a subtle dot when the card has a personal note, custom edit, or leech flag).
 - **Card Options Bottom Sheet**:
   - 2×2 quick actions: **Edit card** (opens `CardEditorModal` directly over the session), **Ask in the gym** toggle, **Bury today** (skip until tomorrow, supports Undo), and **Hide card** (suspend permanently, supports Undo).
   - **Personal note / mnemonic** editor saved per card and shown quietly on reveal.
   - **Card info** (State, Ease %, Interval, Reps · Lapses, Leech flag at `>= 4` lapses) + inline 2-tap **Reset card** back to New.
+- **Type-in-the-Answer Mode (Optional)**: When toggled ON (`settings.typeAnswerMode`), shows a thumb-zone answer input with quick German umlaut keys (`ä`, `ö`, `ü`, `ß`) above **Check Answer** without shifting `[data-testid="card-prompt"]`, and displays an Anki-style character-by-character diff (`[data-testid="type-answer-diff"]`) with article/umlaut/variant awareness on reveal.
 - **Revealed Content & Smart Audio**: Hairline divider, bold answer with German audio button, optional FIG abbreviations, quiet regional indicator when `region` is `'CH'` or `'AT'`, and revealed context block (`usageDe` with dedicated speaker button, `usageEn`, `explanation`, plus user's personal note). When Auto-play audio is enabled, `DE → EN` cards speak the German prompt immediately on card appearance while `EN → DE` cards speak on reveal.
 - **Thumb-Zone Footer (Stationary)**:
   - Unrevealed: full-width **Show Answer** button.
@@ -69,6 +70,7 @@ All UI components live in `src/components/`. Every interactive element uses nati
   - **Conditional Difficult Cards Drill**: 1-tap drill trigger shown whenever studied cards have `lapses >= 2` or `easeFactor <= 1.9`.
   - **Activity & Forecast Chart**: Adaptive daily/weekly/monthly bar chart with **History | Next 7d** tab switch, **Cards | Reviews** metric toggle, and tap-any-bar detail pill showing exact cards, reviews, and `A / H / G / E` breakdown for that bucket.
   - **Maturity & Deck Health**: Compact deck maturity bar (`Mastered`, `Learning`, `New`) alongside **Avg ease**, **Avg interval**, **Total lapses**, and **Study days**.
+  - **12-Week Study Heatmap**: Anki-style Monday-aligned 12-week activity calendar scaled to `dailyGoal`, with tap-any-day inspection showing exact cards studied and reviews.
   - **Read-Only Mastery Breakdown**: Tabbed `Levels | Categories` progress bars showing mastered + learning ratios across every level and category.
 
 ## `SettingsView.tsx`
@@ -78,7 +80,7 @@ All UI components live in `src/components/`. Every interactive element uses nati
   - **Study & Audio**: 1-tap **Study scope** row (opens `ScopeSheet`), Direction (`EN → DE` / `DE → EN` / `Mixed`), 3-column numeric limits (**Daily goal**, **New / day**, **Test limit**), Auto-play German audio switch, and **Voice speed** (`0.75×`, `1×`, `1.15×`, `1.3×`, `1.5×`) + Test button.
 - **Collapsible Disclosure Sections (`aria-expanded`)**:
   1. **Anki Timesteps & Scaling**: Presets, learning/relearning step inputs with validation, SM-2 numeric inputs, live repetition growth preview, and 4-color sample rating preview.
-  2. **Gestures, Display & Queue**: Switches for `enableSwipeGestures`, `enableHaptics`, `showExamples`, `showCategoryKicker`, `showAbbreviations`, `showButtonIntervals`, `showRemainingCount`, plus `newCardOrder` and `dailyReviewLimit`.
+  2. **Gestures, Display & Queue**: Switches for `enableSwipeGestures`, `enableHaptics`, `showExamples`, `showCategoryKicker`, `showAbbreviations`, `showButtonIntervals`, `typeAnswerMode`, `showRemainingCount`, plus `newCardOrder` and `dailyReviewLimit`.
   3. **Deck, Import & Backup**: Library counts (`active · hidden · custom`), quick **Hidden (N)** & **Browse** buttons, CSV/JSON file import with preview, JSON backup export/restore (including personal notes), `PWAInstallButton`, and inline two-step Reset Progress.
 
 ## `DeckBrowserModal.tsx`

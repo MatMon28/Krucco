@@ -49,6 +49,7 @@ export const DEFAULT_SETTINGS: KruccoSettings = {
   speechRate: 0.9,
   enableSwipeGestures: true,
   enableHaptics: true,
+  typeAnswerMode: false,
 };
 
 export interface SrsPreset {
@@ -798,6 +799,53 @@ export function isCardMastered(progress: CardProgress | undefined): boolean {
 export function isCardLearning(progress: CardProgress | undefined): boolean {
   if (!progress || progress.state === 'new') return false;
   return !isCardMastered(progress);
+}
+
+export type SessionQueueBucket = 'new' | 'learning' | 'review';
+
+export interface SessionQueueBucketCounts {
+  newCount: number;
+  learningCount: number;
+  reviewCount: number;
+  activeBucket: SessionQueueBucket | null;
+}
+
+/**
+ * Classifies remaining cards in an active SRS session queue into Anki's three live
+ * header counters (New, Learning/Relearning, Due Review) plus the active card's bucket.
+ */
+export function countSessionQueueBuckets(
+  queue: readonly string[],
+  progressMap: Record<string, CardProgress>
+): SessionQueueBucketCounts {
+  let newCount = 0;
+  let learningCount = 0;
+  let reviewCount = 0;
+  const seen = new Set<string>();
+
+  const classify = (cardId: string): SessionQueueBucket => {
+    const p = progressMap[cardId];
+    if (!p || p.state === 'new') return 'new';
+    if (p.state === 'learning' || p.state === 'relearning') return 'learning';
+    return 'review';
+  };
+
+  for (let i = 0; i < queue.length; i++) {
+    const id = queue[i];
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const bucket = classify(id);
+    if (bucket === 'new') newCount += 1;
+    else if (bucket === 'learning') learningCount += 1;
+    else reviewCount += 1;
+  }
+
+  return {
+    newCount,
+    learningCount,
+    reviewCount,
+    activeBucket: queue.length > 0 ? classify(queue[0]) : null,
+  };
 }
 
 /**

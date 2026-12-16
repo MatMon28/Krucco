@@ -142,6 +142,7 @@ export interface KruccoSettings {
   speechRate: number;
   enableSwipeGestures: boolean;
   enableHaptics: boolean;
+  typeAnswerMode: boolean;
 }
 
 export interface BackupPayload {
