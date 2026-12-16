@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight, Inbox, Plus, SlidersHorizontal } from 'lucide-react';
 import type { StudyQueueSummary } from '../domain/srs';
 import type { AppTab, KruccoSettings } from '../domain/types';
 
@@ -10,11 +10,14 @@ interface LearnHomeProps {
   masteredCount: number;
   learningCount: number;
   totalDeckCount: number;
+  inboxCount: number;
   queue: StudyQueueSummary;
   settings: KruccoSettings;
   onStartSession: () => void;
   onPracticeAhead: () => void;
   onOpenScope: () => void;
+  onOpenQuickAdd: () => void;
+  onOpenInbox: () => void;
   onNavigate: (tab: AppTab) => void;
 }
 
@@ -25,11 +28,14 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
   masteredCount,
   learningCount,
   totalDeckCount,
+  inboxCount,
   queue,
   settings,
   onStartSession,
   onPracticeAhead,
   onOpenScope,
+  onOpenQuickAdd,
+  onOpenInbox,
   onNavigate,
 }) => {
   const safeGoal = Math.max(1, dailyGoal);
@@ -80,6 +86,31 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
           aria-label="Today's study session"
           className="md:col-span-7 min-h-[calc(100svh-5.75rem)] md:min-h-0 flex flex-col items-center text-center md:rounded-3xl md:border md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:px-10 md:py-12"
         >
+          {/* Quiet Notification Banner when unsorted words sit in Inbox */}
+          {inboxCount > 0 && (
+            <button
+              type="button"
+              onClick={onOpenInbox}
+              data-testid="inbox-reminder"
+              className="mt-4 md:mt-0 mb-1 w-full max-w-xs flex items-center justify-between gap-2.5 rounded-2xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/70 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--accent-soft)] min-h-[44px] cursor-pointer shrink-0"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--accent)]">
+                  <Inbox className="w-3.5 h-3.5" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[var(--accent)]"
+                  />
+                </span>
+                <span className="text-xs font-medium text-[var(--text-primary)] truncate">
+                  <strong>Inbox:</strong> {inboxCount}{' '}
+                  {inboxCount === 1 ? 'word needs' : 'words need'} a category
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-[var(--accent)] shrink-0" />
+            </button>
+          )}
+
           {/* Entire area above Start Session is tappable to launch the session */}
           <button
             type="button"
@@ -87,7 +118,7 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
             disabled={!hasQueue && queue.totalActiveCards === 0}
             aria-label={hasQueue ? 'Start study session' : 'Practice extra cards'}
             data-testid="hero-start-trigger"
-            className="w-full flex-1 md:flex-none flex flex-col items-center justify-end pt-8 pb-7 text-center rounded-2xl transition-transform duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:cursor-default disabled:active:scale-100 cursor-pointer"
+            className="w-full flex-1 md:flex-none flex flex-col items-center justify-end pt-6 pb-7 text-center rounded-2xl transition-transform duration-150 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:cursor-default disabled:active:scale-100 cursor-pointer"
           >
             {/* Mobile Wordmark */}
             <h1 className="md:hidden font-display text-[2.25rem] font-extrabold tracking-tight text-[var(--text-primary)] mb-7">
@@ -182,23 +213,36 @@ export const LearnHome: React.FC<LearnHomeProps> = ({
               </button>
             )}
 
-            {/* 1-Tap Quick Scope Selector (Tracks · Levels · Categories) */}
-            <button
-              type="button"
-              onClick={onOpenScope}
-              aria-label="Change study scope: levels, tracks, and categories"
-              className={`w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                hasCustomScope
-                  ? 'border-[var(--accent)]/45 bg-[var(--accent-soft)]/60 text-[var(--text-primary)] hover:bg-[var(--accent-soft)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
-              <span className="truncate">
-                {trackLabel} · {levelLabel} · {categoryLabel}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-            </button>
+            {/* 1-Tap Study Scope + Quick Add Word Row */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenScope}
+                aria-label="Change study scope: levels, tracks, and categories"
+                className={`flex-1 min-w-0 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                  hasCustomScope
+                    ? 'border-[var(--accent)]/45 bg-[var(--accent-soft)]/60 text-[var(--text-primary)] hover:bg-[var(--accent-soft)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                <span className="truncate">
+                  {trackLabel} · {levelLabel} · {categoryLabel}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenQuickAdd}
+                aria-label="Add new word"
+                data-testid="quick-add-word-btn"
+                className="shrink-0 min-h-[44px] inline-flex items-center justify-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>Word</span>
+              </button>
+            </div>
           </div>
 
           {/* Balanced bottom spacer on mobile so hero sits optically centered while entire area above Start Session is tappable */}

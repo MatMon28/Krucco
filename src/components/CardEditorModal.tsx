@@ -1,18 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { RotateCcw, X } from 'lucide-react';
-import type { Card, CardOverride, Discipline, LevelNumber } from '../domain/types';
+import { Inbox, RotateCcw, X } from 'lucide-react';
+import {
+  INBOX_CATEGORY_ID,
+  INBOX_CATEGORY_NAME,
+  type Card,
+  type CardOverride,
+  type Discipline,
+  type LevelNumber,
+} from '../domain/types';
+import type { CategoryOption } from './QuickAddWordModal';
 
 interface CardEditorModalProps {
   card: Card;
   hasOverride: boolean;
+  categories?: CategoryOption[];
   onSave: (override: CardOverride) => void;
   onResetOverride?: () => void;
   onClose: () => void;
 }
 
+const NEW_CATEGORY_SENTINEL = '__new_category__';
+
 export const CardEditorModal: React.FC<CardEditorModalProps> = ({
   card,
   hasOverride,
+  categories = [],
   onSave,
   onResetOverride,
   onClose,
@@ -21,6 +33,8 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
   const [english, setEnglish] = useState(card.english);
   const [discipline, setDiscipline] = useState<Discipline>(card.discipline);
   const [level, setLevel] = useState<LevelNumber>(card.level);
+  const [selectedCategory, setSelectedCategory] = useState<string>(card.category);
+  const [newCategoryName, setNewCategoryName] = useState('');
   const [abbrDe, setAbbrDe] = useState(card.abbrDe || '');
   const [abbrEn, setAbbrEn] = useState(card.abbrEn || '');
   const [usageDe, setUsageDe] = useState(card.usageDe || '');
@@ -48,11 +62,44 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
       return;
     }
 
+    let category = card.category;
+    let categoryNameEn = card.categoryNameEn;
+    let categoryNameDe = card.categoryNameDe;
+
+    if (selectedCategory === NEW_CATEGORY_SENTINEL) {
+      const trimmedNew = newCategoryName.trim();
+      if (!trimmedNew) {
+        setError('Enter a name for the new category.');
+        return;
+      }
+      category =
+        trimmedNew
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_|_$/g, '') || `custom_${Date.now()}`;
+      categoryNameEn = trimmedNew;
+      categoryNameDe = trimmedNew;
+    } else if (selectedCategory === INBOX_CATEGORY_ID) {
+      category = INBOX_CATEGORY_ID;
+      categoryNameEn = INBOX_CATEGORY_NAME;
+      categoryNameDe = INBOX_CATEGORY_NAME;
+    } else if (selectedCategory !== card.category) {
+      const found = categories.find((c) => c.id === selectedCategory);
+      if (found) {
+        category = found.id;
+        categoryNameEn = found.nameEn;
+        categoryNameDe = found.nameDe;
+      }
+    }
+
     onSave({
       german: cleanDe,
       english: cleanEn,
       discipline,
       level,
+      category,
+      categoryNameEn,
+      categoryNameDe,
       abbrDe: abbrDe.trim() || null,
       abbrEn: abbrEn.trim() || null,
       usageDe: usageDe.trim() || null,
@@ -61,6 +108,9 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
     });
     onClose();
   };
+
+  const hasCurrentInOptions =
+    card.category === INBOX_CATEGORY_ID || categories.some((c) => c.id === card.category);
 
   return (
     <div
@@ -133,6 +183,54 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
               }}
               className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] min-h-[44px]"
             />
+          </div>
+
+          <div>
+            <label htmlFor="edit-card-cat" className="block text-xs font-medium text-[var(--text-muted)]">
+              Category
+            </label>
+            <select
+              id="edit-card-cat"
+              value={selectedCategory}
+              onChange={(e) => {
+                setSelectedCategory(e.target.value);
+                if (error) setError(null);
+              }}
+              className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] min-h-[44px]"
+            >
+              <option value={INBOX_CATEGORY_ID}>Inbox (unsorted)</option>
+              {!hasCurrentInOptions && (
+                <option value={card.category}>{card.categoryNameEn}</option>
+              )}
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.nameEn}
+                </option>
+              ))}
+              <option value={NEW_CATEGORY_SENTINEL}>+ Create new category…</option>
+            </select>
+
+            {selectedCategory === NEW_CATEGORY_SENTINEL && (
+              <input
+                id="edit-card-new-cat"
+                type="text"
+                value={newCategoryName}
+                onChange={(e) => {
+                  setNewCategoryName(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder="New category name…"
+                aria-label="New category name"
+                className="mt-2 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] min-h-[44px]"
+              />
+            )}
+
+            {selectedCategory === INBOX_CATEGORY_ID && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                <Inbox className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                <span>Pick a category above to finish this word and clear it from Inbox.</span>
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">

@@ -17,6 +17,9 @@ export interface CategoryMeta {
 
 export type CardKind = 'term' | 'sentence';
 
+export const INBOX_CATEGORY_ID = '__inbox__';
+export const INBOX_CATEGORY_NAME = 'Inbox';
+
 export interface Card {
   id: string;
   discipline: Discipline;
@@ -72,6 +75,9 @@ export interface CardOverride {
   german?: string;
   discipline?: Discipline;
   level?: LevelNumber;
+  category?: string;
+  categoryNameEn?: string;
+  categoryNameDe?: string;
   abbrDe?: string | null;
   abbrEn?: string | null;
   usageDe?: string | null;

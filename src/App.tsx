@@ -6,10 +6,11 @@ import { FlashcardSession } from './components/FlashcardSession';
 import { LearnHome } from './components/LearnHome';
 import { DesktopTopBar, MobileBottomNav, OfflineIndicator } from './components/Navigation';
 import { ProgressView } from './components/ProgressView';
+import { QuickAddWordModal, type CategoryOption } from './components/QuickAddWordModal';
 import { ScopeSheet } from './components/ScopeSheet';
 import { SettingsView } from './components/SettingsView';
 import { matchesStudyScope } from './domain/commonTerms';
-import { applyCardOverrides, mergeCards, normalizeFigDataset } from './domain/importer';
+import { applyCardOverrides, isInboxCard, mergeCards, normalizeFigDataset } from './domain/importer';
 import {
   buildStudyQueue,
   computeStreak,
@@ -103,6 +104,7 @@ export default function App() {
     categoryId?: string | null;
   } | null>(null);
   const [showScopeSheet, setShowScopeSheet] = useState(false);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
 
   // Register offline service worker cleanly
   useEffect(() => {
@@ -205,6 +207,26 @@ export default function App() {
     const known = new Set(allCards.map((c) => c.id));
     return gymQuestionCardIds.filter((id) => known.has(id));
   }, [allCards, gymQuestionCardIds]);
+
+  const inboxCardIds = useMemo(
+    () => allCards.filter(isInboxCard).map((c) => c.id),
+    [allCards]
+  );
+
+  const availableCategories = useMemo<CategoryOption[]>(() => {
+    const map = new Map<string, CategoryOption>();
+    for (const c of allCards) {
+      if (isInboxCard(c)) continue;
+      if (!map.has(c.category)) {
+        map.set(c.category, {
+          id: c.category,
+          nameEn: c.categoryNameEn,
+          nameDe: c.categoryNameDe,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.nameEn.localeCompare(b.nameEn));
+  }, [allCards]);
 
   const cardsById = useMemo(() => {
     const map = new Map<string, Card>();
@@ -359,6 +381,9 @@ export default function App() {
             german: override.german?.trim() || existing.german,
             discipline: override.discipline ?? existing.discipline,
             level: override.level ?? existing.level,
+            category: override.category?.trim() || existing.category,
+            categoryNameEn: override.categoryNameEn?.trim() || existing.categoryNameEn,
+            categoryNameDe: override.categoryNameDe?.trim() || existing.categoryNameDe,
             abbrDe: override.abbrDe !== undefined ? override.abbrDe : existing.abbrDe,
             abbrEn: override.abbrEn !== undefined ? override.abbrEn : existing.abbrEn,
             usageDe: override.usageDe !== undefined ? override.usageDe : existing.usageDe,
@@ -533,6 +558,21 @@ export default function App() {
     });
   }, []);
 
+  const handleQuickAddWord = useCallback(
+    (card: Card, addToAskGym: boolean) => {
+      handleAddCustomCard(card);
+      if (addToAskGym) {
+        setGymQuestionCardIds((prev) => {
+          if (prev.includes(card.id)) return prev;
+          const next = [card.id, ...prev];
+          saveGymQuestionCardIds(next);
+          return next;
+        });
+      }
+    },
+    [handleAddCustomCard]
+  );
+
   const handleDeleteCustomCard = useCallback((cardId: string) => {
     setCustomCards((prev) => {
       const next = prev.filter((c) => c.id !== cardId);
@@ -649,6 +689,7 @@ export default function App() {
           key={`${activeSession.title}-${activeSession.cardIds.length}-${activeSession.cardIds[0] || 'empty'}`}
           session={activeSession}
           cardsById={cardsById}
+          categories={availableCategories}
           progressMap={progressMap}
           cardNotes={cardNotes}
           gymQuestionIds={gymQuestionSet}
@@ -680,6 +721,7 @@ export default function App() {
         onSelectTab={setActiveTab}
         onStartSession={handleStartDailySession}
         hasCardsToStudy={studyQueue.orderedIds.length > 0}
+        inboxCount={inboxCardIds.length}
       />
 
       {activeTab === 'learn' && (
@@ -690,11 +732,14 @@ export default function App() {
           masteredCount={masteredCount}
           learningCount={learningCount}
           totalDeckCount={visibleCards.length}
+          inboxCount={inboxCardIds.length}
           queue={studyQueue}
           settings={settings}
           onStartSession={handleStartDailySession}
           onPracticeAhead={handlePracticeAhead}
           onOpenScope={() => setShowScopeSheet(true)}
+          onOpenQuickAdd={() => setShowQuickAdd(true)}
+          onOpenInbox={() => setDeckBrowserState({ filter: 'INBOX', categoryId: null })}
           onNavigate={setActiveTab}
         />
       )}
@@ -705,6 +750,7 @@ export default function App() {
           progressMap={progressMap}
           testCardLimit={settings.testCardLimit}
           gymQuestionIds={validGymQuestionIds}
+          inboxCardIds={inboxCardIds}
           onStartCustomSession={(config) => setActiveSession(config)}
           onOpenBrowser={(opts) =>
             setDeckBrowserState({
@@ -743,7 +789,11 @@ export default function App() {
         />
       )}
 
-      <MobileBottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        inboxCount={inboxCardIds.length}
+      />
       <OfflineIndicator />
 
       {showScopeSheet && (
@@ -758,9 +808,18 @@ export default function App() {
         />
       )}
 
+      {showQuickAdd && (
+        <QuickAddWordModal
+          categories={availableCategories}
+          onSave={handleQuickAddWord}
+          onClose={() => setShowQuickAdd(false)}
+        />
+      )}
+
       {deckBrowserState !== null && (
         <DeckBrowserModal
           cards={allCards}
+          categories={availableCategories}
           hiddenCardIds={hiddenSet}
           gymQuestionIds={gymQuestionSet}
           overriddenCardIds={overriddenSet}

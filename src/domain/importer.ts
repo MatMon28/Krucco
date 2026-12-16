@@ -1,4 +1,9 @@
+import { INBOX_CATEGORY_ID } from './types';
 import type { Card, CardOverridesMap, CategoryMeta, Discipline, LevelMeta, LevelNumber } from './types';
+
+export function isInboxCard(card: Card): boolean {
+  return card.category === INBOX_CATEGORY_ID;
+}
 
 interface RawFigTerm {
   id?: string;
@@ -428,12 +433,29 @@ export function applyCardOverrides(cards: Card[], overrides: CardOverridesMap): 
     if (!ov) return card;
     const english = typeof ov.english === 'string' && ov.english.trim() ? ov.english.trim() : card.english;
     const german = typeof ov.german === 'string' && ov.german.trim() ? ov.german.trim() : card.german;
+    const category =
+      typeof ov.category === 'string' && ov.category.trim() ? ov.category.trim() : card.category;
+    const categoryNameEn =
+      typeof ov.categoryNameEn === 'string' && ov.categoryNameEn.trim()
+        ? ov.categoryNameEn.trim()
+        : category !== card.category
+          ? humanizeCategoryId(category)
+          : card.categoryNameEn;
+    const categoryNameDe =
+      typeof ov.categoryNameDe === 'string' && ov.categoryNameDe.trim()
+        ? ov.categoryNameDe.trim()
+        : category !== card.category
+          ? categoryNameEn
+          : card.categoryNameDe;
     return {
       ...card,
       english,
       german,
       discipline: ov.discipline ? normalizeDiscipline(ov.discipline, card.discipline) : card.discipline,
       level: ov.level !== undefined ? normalizeLevel(ov.level) : card.level,
+      category,
+      categoryNameEn,
+      categoryNameDe,
       abbrDe: ov.abbrDe !== undefined ? (ov.abbrDe ? ov.abbrDe.trim() : null) : card.abbrDe,
       abbrEn: ov.abbrEn !== undefined ? (ov.abbrEn ? ov.abbrEn.trim() : null) : card.abbrEn,
       usageDe: ov.usageDe !== undefined ? (ov.usageDe ? ov.usageDe.trim() : null) : card.usageDe,

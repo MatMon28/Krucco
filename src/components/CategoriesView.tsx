@@ -1,6 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, ChevronRight, ClipboardCheck, MessageCircleQuestion, Search } from 'lucide-react';
+import {
+  BookOpen,
+  ChevronRight,
+  ClipboardCheck,
+  Inbox,
+  MessageCircleQuestion,
+  Search,
+} from 'lucide-react';
 import { isCommonMagWagCard } from '../domain/commonTerms';
+import { isInboxCard } from '../domain/importer';
 import { isCardMastered, isCardStudied } from '../domain/srs';
 import type {
   ActiveSessionConfig,
@@ -16,6 +24,7 @@ interface CategoriesViewProps {
   progressMap: Record<string, CardProgress>;
   testCardLimit: number;
   gymQuestionIds: string[];
+  inboxCardIds: string[];
   onStartCustomSession: (config: ActiveSessionConfig) => void;
   onOpenBrowser: (opts?: { filter?: BrowserFilter; categoryId?: string | null }) => void;
 }
@@ -35,6 +44,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
   progressMap,
   testCardLimit,
   gymQuestionIds,
+  inboxCardIds,
   onStartCustomSession,
   onOpenBrowser,
 }) => {
@@ -72,6 +82,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
     >();
 
     for (const card of filteredCards) {
+      if (isInboxCard(card)) continue;
       let group = map.get(card.category);
       if (!group) {
         group = {
@@ -163,11 +174,52 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
         </button>
       </div>
 
+      {/* Dedicated "Inbox" Folder (shown with accent cue whenever unsorted words need a category) */}
+      {inboxCardIds.length > 0 && (
+        <section
+          aria-label="Inbox folder"
+          data-testid="inbox-folder"
+          className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/45 bg-[var(--accent-soft)]/45 px-4 py-3 sm:px-5"
+        >
+          <button
+            type="button"
+            onClick={() => onOpenBrowser({ filter: 'INBOX', categoryId: null })}
+            data-testid="browse-inbox-folder-btn"
+            className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer group"
+          >
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-surface)] text-[var(--accent)]">
+              <Inbox className="w-5 h-5" />
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[var(--accent)]"
+              />
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                Inbox
+              </h2>
+              <p className="text-xs text-[var(--text-muted)] tabular-nums">
+                {inboxCardIds.length}{' '}
+                {inboxCardIds.length === 1 ? 'word needs' : 'words need'} a category
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenBrowser({ filter: 'INBOX', categoryId: null })}
+            className="rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] min-h-[40px] whitespace-nowrap cursor-pointer shrink-0"
+          >
+            Finish
+          </button>
+        </section>
+      )}
+
       {/* Dedicated "Ask in the gym" Folder */}
       <section
         aria-label="Ask in the gym folder"
         data-testid="ask-gym-folder"
-        className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 sm:px-5"
+        className={`${inboxCardIds.length > 0 ? 'mt-2.5' : 'mt-4'} flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 sm:px-5`}
       >
         <button
           type="button"
@@ -358,11 +410,11 @@ export const CategoriesView: React.FC<CategoriesViewProps> = ({
                   aria-label={`Browse ${group.nameEn} cards`}
                   className="min-w-0 flex-1 text-left cursor-pointer group"
                 >
-                  <div className="flex items-center gap-1 min-w-0">
-                    <h2 className="font-display text-sm sm:text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
+                  <div className="flex items-start gap-1 min-w-0">
+                    <h2 className="font-display text-sm sm:text-base font-semibold leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors line-clamp-2">
                       {group.nameEn}
                     </h2>
-                    <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)] opacity-65 group-hover:text-[var(--accent)] transition-colors" />
+                    <ChevronRight className="w-3.5 h-3.5 mt-1 shrink-0 text-[var(--text-muted)] opacity-65 group-hover:text-[var(--accent)] transition-colors" />
                   </div>
                   <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums truncate">
                     {discLabel} · {group.cards.length} terms · {group.studiedIds.length} studied

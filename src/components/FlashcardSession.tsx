@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { CardEditorModal } from './CardEditorModal';
+import type { CategoryOption } from './QuickAddWordModal';
 import {
   createInitialProgress,
   formatIntervalMinutes,
@@ -62,6 +63,7 @@ export type UndoSnapshot =
 interface FlashcardSessionProps {
   session: ActiveSessionConfig;
   cardsById: Map<string, Card>;
+  categories?: CategoryOption[];
   progressMap: Record<string, CardProgress>;
   cardNotes: CardNotesMap;
   gymQuestionIds: Set<string>;
@@ -115,6 +117,7 @@ const FONT_SIZE_CLASSES = {
 export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   session,
   cardsById,
+  categories,
   progressMap,
   cardNotes,
   gymQuestionIds,
@@ -1142,6 +1145,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       {showEditor && (
         <CardEditorModal
           card={currentCard}
+          categories={categories}
           hasOverride={currentHasOverride}
           onSave={(override) => onSaveCardOverride(currentCard.id, override)}
           onResetOverride={() => onResetCardOverride(currentCard.id)}

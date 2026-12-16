@@ -11,14 +11,24 @@ import {
   X,
 } from 'lucide-react';
 import { isCommonMagWagCard } from '../domain/commonTerms';
+import { isInboxCard } from '../domain/importer';
 import { isSpeechSupported, speakGerman } from '../domain/speech';
-import type { Card, CardOverride, Discipline, LevelNumber } from '../domain/types';
+import {
+  INBOX_CATEGORY_ID,
+  INBOX_CATEGORY_NAME,
+  type Card,
+  type CardOverride,
+  type Discipline,
+  type LevelNumber,
+} from '../domain/types';
 import { CardEditorModal } from './CardEditorModal';
+import type { CategoryOption } from './QuickAddWordModal';
 
-export type BrowserFilter = 'ALL' | 'ASK_GYM' | 'COMMON' | 'HIDDEN' | Discipline;
+export type BrowserFilter = 'ALL' | 'INBOX' | 'ASK_GYM' | 'COMMON' | 'HIDDEN' | Discipline;
 
 interface DeckBrowserModalProps {
   cards: Card[];
+  categories: CategoryOption[];
   hiddenCardIds: Set<string>;
   gymQuestionIds: Set<string>;
   overriddenCardIds: Set<string>;
@@ -38,6 +48,7 @@ const PAGE_SIZE = 80;
 
 export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   cards,
+  categories,
   hiddenCardIds,
   gymQuestionIds,
   overriddenCardIds,
@@ -64,7 +75,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   const [german, setGerman] = useState('');
   const [discipline, setDiscipline] = useState<Discipline>('Both');
   const [level, setLevel] = useState<LevelNumber>(1);
-  const [categoryLabel, setCategoryLabel] = useState('Custom Terms');
+  const [categoryLabel, setCategoryLabel] = useState('');
   const [abbrDe, setAbbrDe] = useState('');
   const [abbrEn, setAbbrEn] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -87,13 +98,17 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
     [cards, editingCardId]
   );
 
+  const inboxCount = useMemo(() => cards.filter(isInboxCard).length, [cards]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return cards.filter((c) => {
       if (categoryFilter && c.category !== categoryFilter) {
         return false;
       }
-      if (discFilter === 'ASK_GYM') {
+      if (discFilter === 'INBOX') {
+        if (!isInboxCard(c)) return false;
+      } else if (discFilter === 'ASK_GYM') {
         if (!gymQuestionIds.has(c.id)) return false;
       } else if (discFilter === 'HIDDEN') {
         if (!hiddenCardIds.has(c.id)) return false;
@@ -126,14 +141,19 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
       return;
     }
 
-    const catText = categoryLabel.trim() || 'Custom Terms';
+    const catText = categoryLabel.trim();
+    const categoryId = catText
+      ? catText.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || INBOX_CATEGORY_ID
+      : INBOX_CATEGORY_ID;
+    const resolvedCategoryName = catText || INBOX_CATEGORY_NAME;
+
     const newCard: Card = {
       id: `custom-${Date.now()}`,
       discipline,
       level,
-      category: catText.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
-      categoryNameEn: catText,
-      categoryNameDe: catText,
+      category: categoryId,
+      categoryNameEn: resolvedCategoryName,
+      categoryNameDe: resolvedCategoryName,
       english: en,
       german: de,
       abbrDe: abbrDe.trim() || null,
@@ -144,6 +164,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
     onAddCustomCard(newCard);
     setEnglish('');
     setGerman('');
+    setCategoryLabel('');
     setAbbrDe('');
     setAbbrEn('');
     setFormError(null);
@@ -151,11 +172,13 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   };
 
   const titleText =
-    discFilter === 'ASK_GYM'
-      ? `Ask in the gym (${gymQuestionIds.size})`
-      : activeCategoryName
-        ? `${activeCategoryName} (${filtered.length})`
-        : `Card Browser (${cards.length} terms)`;
+    discFilter === 'INBOX'
+      ? `${INBOX_CATEGORY_NAME} (${inboxCount})`
+      : discFilter === 'ASK_GYM'
+        ? `Ask in the gym (${gymQuestionIds.size})`
+        : activeCategoryName
+          ? `${activeCategoryName} (${filtered.length})`
+          : `Card Browser (${cards.length} terms)`;
 
   return (
     <div
@@ -174,14 +197,16 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
           <div className="min-w-0">
             <h2
               id="deck-browser-title"
-              className="font-display text-lg font-bold text-[var(--text-primary)] truncate"
+              className="font-display text-lg font-bold leading-snug text-[var(--text-primary)] line-clamp-2"
             >
               {titleText}
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              {discFilter === 'ASK_GYM'
-                ? 'Cards flagged to confirm with coaches or teammates in the gym'
-                : 'Browse, edit, flag, or search every card without starting a session'}
+              {discFilter === 'INBOX'
+                ? 'Words saved without a category — tap edit to organize them'
+                : discFilter === 'ASK_GYM'
+                  ? 'Cards flagged to confirm with coaches or teammates in the gym'
+                  : 'Browse, edit, flag, or search every card without starting a session'}
             </p>
           </div>
           <button
@@ -223,6 +248,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
                 className="flex-1 sm:flex-none rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] min-h-[44px]"
               >
                 <option value="ALL">All ({cards.length})</option>
+                <option value="INBOX">Inbox ({inboxCount})</option>
                 <option value="ASK_GYM">Ask in the gym ({gymQuestionIds.size})</option>
                 <option value="COMMON">Common MAG+WAG</option>
                 <option value="MAG">MAG</option>
@@ -332,7 +358,8 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
                     type="text"
                     value={categoryLabel}
                     onChange={(e) => setCategoryLabel(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-2 text-sm text-[var(--text-primary)] min-h-[40px]"
+                    placeholder="Leave empty for Inbox"
+                    className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] min-h-[40px]"
                   />
                 </div>
                 <div>
@@ -398,14 +425,18 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
           {filtered.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-sm font-semibold text-[var(--text-primary)]">
-                {discFilter === 'ASK_GYM'
-                  ? 'No cards in "Ask in the gym" yet'
-                  : 'No matching cards found'}
+                {discFilter === 'INBOX'
+                  ? 'Inbox is clear'
+                  : discFilter === 'ASK_GYM'
+                    ? 'No cards in "Ask in the gym" yet'
+                    : 'No matching cards found'}
               </p>
               <p className="mt-1 text-xs text-[var(--text-muted)]">
-                {discFilter === 'ASK_GYM'
-                  ? 'Tap the question icon during a session or on any card here to flag translations to confirm at training.'
-                  : 'Try clearing your search or switching the filter.'}
+                {discFilter === 'INBOX'
+                  ? 'Every saved word has been assigned to a category.'
+                  : discFilter === 'ASK_GYM'
+                    ? 'Tap the question icon during a session or on any card here to flag translations to confirm at training.'
+                    : 'Try clearing your search or switching the filter.'}
               </p>
             </div>
           ) : (
@@ -545,6 +576,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
       {editingCard && (
         <CardEditorModal
           card={editingCard}
+          categories={categories}
           hasOverride={overriddenCardIds.has(editingCard.id)}
           onSave={(override) => onSaveCardOverride(editingCard.id, override)}
           onResetOverride={() => onResetCardOverride(editingCard.id)}

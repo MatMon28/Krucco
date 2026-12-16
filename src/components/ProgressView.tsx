@@ -435,8 +435,8 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                   : 0;
               return (
                 <div key={item.nameEn}>
-                  <div className="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
-                    <span className="font-medium text-[var(--text-primary)] truncate">
+                  <div className="flex items-start justify-between gap-2 text-xs sm:text-sm">
+                    <span className="font-medium leading-snug text-[var(--text-primary)] line-clamp-2">
                       {item.nameEn}
                     </span>
                     <span className="font-mono-num text-xs text-[var(--text-muted)] shrink-0">

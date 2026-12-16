@@ -50,7 +50,9 @@ Authentic progressive Anki SM-2 algorithm:
   - **Hard**: multiplies previous interval by `hardIntervalMultiplier * intervalModifier` (min `prev + 1d`), decreases `easeFactor` by `0.15`.
   - **Good**: multiplies previous interval by `easeFactor * intervalModifier` (min `hardDays + 1d`), preserves `easeFactor`.
   - **Easy**: multiplies previous interval by `easeFactor * easyBonus * intervalModifier` (min `goodDays + 1d`), increases `easeFactor` by `0.15`.
+- **Mixed daily session queue**: `buildStudyQueue()` collects due learning/review cards from previous days plus today's eligible new cards, then passes them through deterministic `mixQueueCards(dueIds, newIds, dateKey)` so reviews and new words appear in a balanced mixed order across the session rather than in separate back-to-back blocks.
 - **In-session requeue**: Learning/relearning cards with intervals `<= 20m` are reinserted into the active session queue (`Again` after ~2 cards, `Hard`/`Good` after ~4 cards).
+- **Unsorted `Inbox` folder**: Words saved via Quick Add without choosing a category use the sentinel `INBOX_CATEGORY_ID = '__inbox__'` (`INBOX_CATEGORY_NAME = 'Inbox'`). `isInboxCard(card)` detects them to drive the Home reminder, Categories badge dot, and `Inbox` folder until the user assigns a category in `CardEditorModal`.
 - **Status & Anki helpers**:
   - `isCardStudied(progress)`: `state !== 'new' || lastReviewedAt !== null || reps > 0` (gates all Test modes).
   - `isCardMastered(progress)`: `state === 'review' && intervalDays >= 21`.

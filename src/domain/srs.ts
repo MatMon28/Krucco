@@ -643,6 +643,53 @@ export interface StudyQueueSummary {
   totalActiveCards: number;
 }
 
+function hashSeed(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Proportionally mixes due cards (from previous days / active learning) and new cards
+ * across the entire daily session in a deterministic mixed order for the day.
+ */
+export function mixQueueCards(dueIds: string[], newIds: string[], seedKey: string): string[] {
+  if (dueIds.length === 0) return [...newIds];
+  if (newIds.length === 0) return [...dueIds];
+
+  const total = dueIds.length + newIds.length;
+  const result: string[] = [];
+  let dueCursor = 0;
+  let newCursor = 0;
+
+  for (let slot = 0; slot < total; slot++) {
+    if (dueCursor >= dueIds.length) {
+      result.push(newIds[newCursor++]);
+      continue;
+    }
+    if (newCursor >= newIds.length) {
+      result.push(dueIds[dueCursor++]);
+      continue;
+    }
+
+    const dueProgress = dueCursor / dueIds.length;
+    const newProgress = newCursor / newIds.length;
+    // Small deterministic daily jitter keeps the mix organic without losing balanced spacing
+    const jitter = ((hashSeed(`${seedKey}:${slot}`) % 1000) / 1000 - 0.5) * 0.16;
+
+    if (dueProgress + jitter <= newProgress) {
+      result.push(dueIds[dueCursor++]);
+    } else {
+      result.push(newIds[newCursor++]);
+    }
+  }
+
+  return result;
+}
+
 export function buildStudyQueue(
   cards: Card[],
   progressMap: Record<string, CardProgress>,
@@ -720,8 +767,12 @@ export function buildStudyQueue(
   const dueReviewIds = dueReviews.slice(0, remainingReviewQuota).map((x) => x.id);
   const newIds = sortedNew.slice(0, remainingNewQuota).map((c) => c.id);
 
-  // Interleave learning first, then reviews, then new
-  const orderedIds = [...dueLearningIds, ...dueReviewIds, ...newIds];
+  // Mix due cards from previous days (learning + reviews) with new cards across the session
+  const orderedIds = mixQueueCards(
+    [...dueLearningIds, ...dueReviewIds],
+    newIds,
+    getLocalDateKey(nowMs)
+  );
 
   return {
     dueLearningIds,

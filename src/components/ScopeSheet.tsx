@@ -411,7 +411,9 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
                         : 'hover:bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                     }`}
                   >
-                    <span className="text-xs sm:text-sm font-medium truncate">{cat.nameEn}</span>
+                    <span className="text-xs sm:text-sm font-medium leading-snug line-clamp-2">
+                      {cat.nameEn}
+                    </span>
                     <span className="flex items-center gap-2 shrink-0">
                       <span className="font-mono-num text-xs text-[var(--text-muted)]">
                         {cat.count}

@@ -2,7 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { applyCardOverrides, mergeCards, normalizeFigDataset, parseImportedFile } from './importer';
+import {
+  applyCardOverrides,
+  isInboxCard,
+  mergeCards,
+  normalizeFigDataset,
+  parseImportedFile,
+} from './importer';
+import { INBOX_CATEGORY_ID, INBOX_CATEGORY_NAME } from './types';
 
 test('loads all 870 official MAG, WAG & Body/Pain terms without data loss', () => {
   const magRaw = JSON.parse(
@@ -124,4 +131,34 @@ test('applyCardOverrides updates bundled card fields without mutating originals'
   // Removing override restores original cleanly
   const restored = applyCardOverrides(base, {});
   assert.equal(restored[0].german, 'das Pauschenpferd');
+});
+
+test('isInboxCard identifies unsorted words and category override moves them out of Inbox', () => {
+  const draft = {
+    id: 'custom-1',
+    discipline: 'Both' as const,
+    level: 1 as const,
+    category: INBOX_CATEGORY_ID,
+    categoryNameEn: INBOX_CATEGORY_NAME,
+    categoryNameDe: INBOX_CATEGORY_NAME,
+    english: 'dismount',
+    german: 'der Abgang',
+    abbrDe: null,
+    abbrEn: null,
+    isCustom: true,
+  };
+
+  assert.equal(isInboxCard(draft), true);
+
+  const categorized = applyCardOverrides([draft], {
+    'custom-1': {
+      category: 'horizontal_bar',
+      categoryNameEn: 'Horizontal Bar (HB)',
+      categoryNameDe: 'Reck',
+    },
+  });
+
+  assert.equal(isInboxCard(categorized[0]), false);
+  assert.equal(categorized[0].category, 'horizontal_bar');
+  assert.equal(categorized[0].categoryNameEn, 'Horizontal Bar (HB)');
 });

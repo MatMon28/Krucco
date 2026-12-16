@@ -8,6 +8,7 @@ interface NavigationProps {
   onSelectTab: (tab: AppTab) => void;
   onStartSession: () => void;
   hasCardsToStudy: boolean;
+  inboxCount?: number;
 }
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -22,6 +23,7 @@ export const DesktopTopBar: React.FC<NavigationProps> = ({
   onSelectTab,
   onStartSession,
   hasCardsToStudy,
+  inboxCount = 0,
 }) => {
   return (
     <header className="hidden md:block sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
@@ -52,6 +54,12 @@ export const DesktopTopBar: React.FC<NavigationProps> = ({
                 }`}
               >
                 {item.label}
+                {item.id === 'categories' && inboxCount > 0 && (
+                  <span
+                    aria-label={`${inboxCount} unsorted in Inbox`}
+                    className="ml-1.5 inline-block h-2 w-2 rounded-full bg-[var(--accent)] align-middle"
+                  />
+                )}
                 {active && (
                   <span
                     aria-hidden="true"
@@ -86,7 +94,8 @@ export const DesktopTopBar: React.FC<NavigationProps> = ({
 export const MobileBottomNav: React.FC<{
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
-}> = ({ activeTab, onSelectTab }) => {
+  inboxCount?: number;
+}> = ({ activeTab, onSelectTab, inboxCount = 0 }) => {
   return (
     <nav
       aria-label="Mobile navigation"
@@ -96,6 +105,7 @@ export const MobileBottomNav: React.FC<{
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
+          const showBadge = item.id === 'categories' && inboxCount > 0;
           return (
             <button
               key={item.id}
@@ -108,7 +118,16 @@ export const MobileBottomNav: React.FC<{
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <span className="relative">
+                <Icon className="w-5 h-5" />
+                {showBadge && (
+                  <span
+                    data-testid="nav-inbox-dot"
+                    aria-label={`${inboxCount} unsorted in Inbox`}
+                    className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[var(--accent)]"
+                  />
+                )}
+              </span>
               <span className="text-[11px] font-medium leading-none tracking-tight whitespace-nowrap">
                 {item.label}
               </span>

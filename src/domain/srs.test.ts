@@ -13,6 +13,7 @@ import {
   getNext7DaysForecast,
   isCardLeech,
   isCardStudied,
+  mixQueueCards,
   parseStepsString,
   previewRatings,
   resolveCardDirection,
@@ -430,4 +431,63 @@ test('isCardLeech and getDifficultCardIds prioritize lapsed and low-ease cards',
   assert.equal(isCardLeech(progressMap.leech), true);
 
   assert.deepEqual(getDifficultCardIds(cards, progressMap), ['leech', 'lowEase']);
+});
+
+test('buildStudyQueue mixes due cards from previous days with new cards across the session', () => {
+  const now = new Date('2026-12-15T14:00:00').getTime();
+  const makeCard = (id: string): Card => ({
+    id,
+    discipline: 'MAG',
+    level: 1,
+    category: 'floor',
+    categoryNameEn: 'Floor',
+    categoryNameDe: 'Boden',
+    english: `term ${id}`,
+    german: `Begriff ${id}`,
+    abbrDe: null,
+    abbrEn: null,
+  });
+
+  const dueCards = ['d1', 'd2', 'd3', 'd4', 'd5'].map(makeCard);
+  const newCards = ['n1', 'n2', 'n3', 'n4', 'n5'].map(makeCard);
+  const progressMap = Object.fromEntries(
+    dueCards.map((c, idx) => [
+      c.id,
+      {
+        ...createInitialProgress(c.id, DEFAULT_SETTINGS),
+        state: 'review' as const,
+        reps: 2,
+        intervalDays: 1,
+        dueAt: now - (idx + 1) * DAY_MS,
+        lastReviewedAt: now - (idx + 2) * DAY_MS,
+      },
+    ])
+  );
+
+  const queue = buildStudyQueue(
+    [...dueCards, ...newCards],
+    progressMap,
+    { ...DEFAULT_SETTINGS, dailyNewLimit: 5 },
+    { reviewed: 0, newLearned: 0, passed: 0 },
+    now
+  );
+
+  assert.equal(queue.dueReviewIds.length, 5);
+  assert.equal(queue.newIds.length, 5);
+  assert.equal(queue.orderedIds.length, 10);
+
+  // Every due and new card appears once
+  assert.equal(new Set(queue.orderedIds).size, 10);
+
+  // First half MUST contain both previous-day reviews and new cards (not concatenated!)
+  const firstHalf = queue.orderedIds.slice(0, 5);
+  const secondHalf = queue.orderedIds.slice(5);
+  assert.ok(firstHalf.some((id) => id.startsWith('d')));
+  assert.ok(firstHalf.some((id) => id.startsWith('n')));
+  assert.ok(secondHalf.some((id) => id.startsWith('d')));
+  assert.ok(secondHalf.some((id) => id.startsWith('n')));
+
+  // Deterministic for the same date
+  const mixedAgain = mixQueueCards(queue.dueReviewIds, queue.newIds, getLocalDateKey(now));
+  assert.deepEqual(queue.orderedIds, mixedAgain);
 });

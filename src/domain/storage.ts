@@ -170,6 +170,13 @@ function sanitizeCardOverrides(raw: unknown): CardOverridesMap {
     if (rec.level === 1 || rec.level === 2 || rec.level === 3 || rec.level === 4) {
       ov.level = rec.level;
     }
+    if (typeof rec.category === 'string' && rec.category.trim()) ov.category = rec.category.trim();
+    if (typeof rec.categoryNameEn === 'string' && rec.categoryNameEn.trim()) {
+      ov.categoryNameEn = rec.categoryNameEn.trim();
+    }
+    if (typeof rec.categoryNameDe === 'string' && rec.categoryNameDe.trim()) {
+      ov.categoryNameDe = rec.categoryNameDe.trim();
+    }
     if (rec.abbrDe === null || typeof rec.abbrDe === 'string') ov.abbrDe = rec.abbrDe;
     if (rec.abbrEn === null || typeof rec.abbrEn === 'string') ov.abbrEn = rec.abbrEn;
     if (rec.usageDe === null || typeof rec.usageDe === 'string') ov.usageDe = rec.usageDe;
