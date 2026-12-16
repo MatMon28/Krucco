@@ -49,6 +49,7 @@ export const DEFAULT_SETTINGS: KruccoSettings = {
   speechRate: 0.9,
   enableSwipeGestures: true,
   enableHaptics: true,
+  enableSoundEffects: false,
   typeAnswerMode: false,
 };
 

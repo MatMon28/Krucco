@@ -3,8 +3,11 @@ import {
   BookOpen,
   ChevronDown,
   ChevronRight,
+  ClipboardPaste,
+  Copy,
   Download,
   RotateCcw,
+  Share2,
   SlidersHorizontal,
   Upload,
   Volume2,
@@ -18,8 +21,14 @@ import {
 } from '../domain/srs';
 import { parseImportedFile } from '../domain/importer';
 import { isSpeechSupported, speakGerman } from '../domain/speech';
+import {
+  formatRelativeBackupTime,
+  type BackupMergeSummary,
+} from '../domain/syncBackup';
+import { playUiSound, setSoundEffectsEnabled } from '../utils/sounds';
 import type {
   AccentPreset,
+  BackupPayload,
   Card,
   CardProgress,
   ColorMode,
@@ -36,12 +45,22 @@ interface SettingsViewProps {
   totalCardsCount: number;
   hiddenCardsCount: number;
   customCardsCount: number;
+  lastBackupAt: string | null;
   onUpdateSettings: (patch: Partial<KruccoSettings>) => void;
   onOpenScope: () => void;
   onImportCards: (incoming: Card[]) => { addedCount: number; updatedCount: number; skippedCount: number };
   onOpenDeckBrowser: (initialFilter?: 'ALL' | 'HIDDEN') => void;
-  onExportBackup: () => void;
-  onRestoreBackup: (rawText: string) => { ok: boolean; message: string };
+  onShareOrExportBackup: (mode: 'share' | 'download') => Promise<{ ok: boolean; message: string }>;
+  onCopySyncCode: () => Promise<{ ok: boolean; message: string }>;
+  onPreviewBackupSync: (
+    rawInput: string
+  ) => Promise<
+    { ok: true; payload: BackupPayload; summary: BackupMergeSummary } | { ok: false; error: string }
+  >;
+  onApplyBackup: (
+    incoming: BackupPayload,
+    strategy: 'merge' | 'replace'
+  ) => { ok: boolean; message: string };
   onResetProgress: () => void;
 }
 
@@ -64,12 +83,15 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
   totalCardsCount,
   hiddenCardsCount,
   customCardsCount,
+  lastBackupAt,
   onUpdateSettings,
   onOpenScope,
   onImportCards,
   onOpenDeckBrowser,
-  onExportBackup,
-  onRestoreBackup,
+  onShareOrExportBackup,
+  onCopySyncCode,
+  onPreviewBackupSync,
+  onApplyBackup,
   onResetProgress,
 }) => {
   const [openSections, setOpenSections] = useState<Record<DisclosureSection, boolean>>({
@@ -116,7 +138,20 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
   const [backupFeedback, setBackupFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null
   );
+  const [showPasteCode, setShowPasteCode] = useState(false);
+  const [syncCodeDraft, setSyncCodeDraft] = useState('');
+  const [pendingSync, setPendingSync] = useState<{
+    sourceLabel: string;
+    payload: BackupPayload;
+    summary: BackupMergeSummary;
+  } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const canNativeShare = useMemo(
+    () => typeof navigator !== 'undefined' && typeof navigator.share === 'function',
+    []
+  );
+  const lastBackupLabel = useMemo(() => formatRelativeBackupTime(lastBackupAt), [lastBackupAt]);
 
   const importInputRef = useRef<HTMLInputElement>(null);
   const restoreInputRef = useRef<HTMLInputElement>(null);
@@ -235,13 +270,57 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
     setPendingImport(null);
   };
 
+  const handleShareBackup = async (mode: 'share' | 'download') => {
+    const res = await onShareOrExportBackup(mode);
+    setBackupFeedback({ type: res.ok ? 'ok' : 'err', text: res.message });
+  };
+
+  const handleCopyCode = async () => {
+    const res = await onCopySyncCode();
+    setBackupFeedback({ type: res.ok ? 'ok' : 'err', text: res.message });
+  };
+
   const handleRestoreSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
     const text = await file.text();
-    const res = onRestoreBackup(text);
+    const preview = await onPreviewBackupSync(text);
+    if (!preview.ok) {
+      setPendingSync(null);
+      setBackupFeedback({ type: 'err', text: preview.error });
+      return;
+    }
+    setBackupFeedback(null);
+    setPendingSync({
+      sourceLabel: file.name,
+      payload: preview.payload,
+      summary: preview.summary,
+    });
+  };
+
+  const handlePreviewPastedCode = async () => {
+    const preview = await onPreviewBackupSync(syncCodeDraft);
+    if (!preview.ok) {
+      setPendingSync(null);
+      setBackupFeedback({ type: 'err', text: preview.error });
+      return;
+    }
+    setBackupFeedback(null);
+    setPendingSync({
+      sourceLabel: 'Sync code',
+      payload: preview.payload,
+      summary: preview.summary,
+    });
+  };
+
+  const handleConfirmSyncStrategy = (strategy: 'merge' | 'replace') => {
+    if (!pendingSync) return;
+    const res = onApplyBackup(pendingSync.payload, strategy);
     setBackupFeedback({ type: res.ok ? 'ok' : 'err', text: res.message });
+    setPendingSync(null);
+    setSyncCodeDraft('');
+    setShowPasteCode(false);
   };
 
   return (
@@ -926,6 +1005,11 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                     desc: 'Subtle vibration on card ratings, swipes, and tab switches',
                   },
                   {
+                    key: 'enableSoundEffects',
+                    label: 'Subtle sound effects',
+                    desc: 'Soft click on reveal and gentle chimes on ratings & completion',
+                  },
+                  {
                     key: 'showExamples',
                     label: 'Usage examples & explanations',
                     desc: 'Show German example sentences and cues on reveal',
@@ -972,7 +1056,14 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                       role="switch"
                       aria-checked={checked}
                       aria-label={item.label}
-                      onClick={() => onUpdateSettings({ [item.key]: !checked })}
+                      onClick={() => {
+                        const nextVal = !checked;
+                        onUpdateSettings({ [item.key]: nextVal });
+                        if (item.key === 'enableSoundEffects' && nextVal) {
+                          setSoundEffectsEnabled(true);
+                          playUiSound('good');
+                        }
+                      }}
                       className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                         checked ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'
                       }`}
@@ -1062,10 +1153,10 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 id="settings-data-heading"
                 className="text-sm font-semibold text-[var(--text-primary)]"
               >
-                Deck, Import &amp; Backup
+                Deck, Sync &amp; Backup
               </h2>
               <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums truncate">
-                {totalCardsCount} active{hiddenCardsCount > 0 ? ` · ${hiddenCardsCount} hidden` : ''} · Offline backup &amp; PWA
+                {totalCardsCount} active{hiddenCardsCount > 0 ? ` · ${hiddenCardsCount} hidden` : ''} · {lastBackupLabel}
               </p>
             </div>
             <ChevronDown
@@ -1190,41 +1281,203 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 )}
               </div>
 
-              {/* Export & Restore Local Backup */}
-              <div className="px-4 py-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-[var(--text-primary)]">
-                    Local JSON backup
+              {/* On-Demand Cross-Device Sync & Backup (Drive / iCloud / AirDrop / Sync Code) */}
+              <div className="px-4 py-4 space-y-3" data-testid="sync-backup-panel">
+                <div className="flex items-baseline justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-[var(--text-primary)]">
+                      Sync &amp; backup
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-relaxed">
+                      Save to Google Drive, iCloud, or AirDrop, or move progress with a sync code.
+                    </p>
+                  </div>
+                  <span
+                    data-testid="last-backup-label"
+                    className="shrink-0 text-[11px] font-medium text-[var(--text-muted)] tabular-nums whitespace-nowrap"
+                  >
+                    {lastBackupLabel}
                   </span>
-                  <div className="flex items-center gap-2">
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleShareBackup(canNativeShare ? 'share' : 'download')}
+                    data-testid="share-backup-btn"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)]/70 px-3 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--accent-soft)] transition-colors min-h-[44px] whitespace-nowrap cursor-pointer"
+                  >
+                    {canNativeShare ? (
+                      <Share2 className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {canNativeShare ? 'Share / Drive' : 'Download JSON'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyCode()}
+                    data-testid="copy-sync-code-btn"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors min-h-[44px] whitespace-nowrap cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                    <span className="truncate">Copy sync code</span>
+                  </button>
+
+                  <input
+                    ref={restoreInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={handleRestoreSelect}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => restoreInputRef.current?.click()}
+                    data-testid="import-backup-file-btn"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors min-h-[44px] whitespace-nowrap cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                    <span className="truncate">Import file</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPasteCode((v) => !v);
+                      setBackupFeedback(null);
+                    }}
+                    aria-expanded={showPasteCode}
+                    data-testid="paste-sync-code-toggle"
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors min-h-[44px] whitespace-nowrap cursor-pointer ${
+                      showPasteCode
+                        ? 'border-[var(--accent)]/45 bg-[var(--accent-soft)]/50 text-[var(--text-primary)]'
+                        : 'border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                    }`}
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                    <span className="truncate">Paste code</span>
+                  </button>
+                </div>
+
+                {canNativeShare && (
+                  <div className="flex justify-end">
                     <button
                       type="button"
-                      onClick={onExportBackup}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[40px] cursor-pointer"
+                      onClick={() => void handleShareBackup('download')}
+                      className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-2 cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5 text-[var(--accent)]" />
-                      <span>Export</span>
-                    </button>
-                    <input
-                      ref={restoreInputRef}
-                      type="file"
-                      accept=".json,application/json"
-                      onChange={handleRestoreSelect}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => restoreInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[40px] cursor-pointer"
-                    >
-                      <Upload className="w-3.5 h-3.5 text-[var(--accent)]" />
-                      <span>Restore</span>
+                      Or download .json file directly
                     </button>
                   </div>
-                </div>
+                )}
+
+                {showPasteCode && (
+                  <div className="krucco-reveal-in rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-2.5">
+                    <label
+                      htmlFor="sync-code-input"
+                      className="block text-xs font-medium text-[var(--text-secondary)]"
+                    >
+                      Paste a <span className="font-mono-num">KRUCCO1:…</span> sync code or backup JSON
+                    </label>
+                    <textarea
+                      id="sync-code-input"
+                      data-testid="sync-code-input"
+                      rows={3}
+                      value={syncCodeDraft}
+                      onChange={(e) => setSyncCodeDraft(e.target.value)}
+                      placeholder="KRUCCO1:..."
+                      className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono-num text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handlePreviewPastedCode()}
+                        disabled={!syncCodeDraft.trim()}
+                        data-testid="preview-sync-code-btn"
+                        className="rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-45 min-h-[40px] cursor-pointer"
+                      >
+                        Preview sync
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowPasteCode(false);
+                          setSyncCodeDraft('');
+                          setPendingSync(null);
+                        }}
+                        className="rounded-xl border border-[var(--border-strong)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[40px] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {pendingSync && (
+                  <div
+                    data-testid="sync-merge-preview"
+                    className="krucco-reveal-in rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-canvas)] p-3.5 space-y-3"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-[var(--text-primary)]">
+                        Ready to sync from {pendingSync.sourceLabel}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums leading-relaxed">
+                        {(() => {
+                          const s = pendingSync.summary;
+                          const items: string[] = [];
+                          if (s.updatedCardsCount > 0) items.push(`${s.updatedCardsCount} cards updated`);
+                          if (s.keptLocalCardsCount > 0) items.push(`${s.keptLocalCardsCount} newer local kept`);
+                          if (s.updatedDaysCount > 0) items.push(`${s.updatedDaysCount} days merged`);
+                          if (s.addedCustomCardsCount > 0) items.push(`+${s.addedCustomCardsCount} custom words`);
+                          if (s.addedNotesCount > 0) items.push(`+${s.addedNotesCount} notes`);
+                          if (s.addedGymQuestionsCount > 0) items.push(`+${s.addedGymQuestionsCount} gym questions`);
+                          return items.length > 0
+                            ? items.join(' · ')
+                            : 'This device already has all reviews from this backup.';
+                        })()}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                        Merge keeps the newest review per card from both devices and preserves your local settings.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleConfirmSyncStrategy('merge')}
+                        data-testid="confirm-merge-backup-btn"
+                        className="rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] min-h-[40px] cursor-pointer"
+                      >
+                        Merge with this device
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleConfirmSyncStrategy('replace')}
+                        data-testid="confirm-replace-backup-btn"
+                        className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] min-h-[40px] cursor-pointer"
+                      >
+                        Replace all
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingSync(null)}
+                        className="rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] min-h-[40px] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {backupFeedback && (
                   <p
                     role={backupFeedback.type === 'err' ? 'alert' : 'status'}
+                    data-testid="backup-feedback"
                     className={`text-xs font-medium ${
                       backupFeedback.type === 'err'
                         ? 'text-[#9e2a38] dark:text-[#fca5af]'

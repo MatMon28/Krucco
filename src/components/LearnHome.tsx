@@ -140,7 +140,9 @@ export const LearnHome: React.FC<LearnHomeProps> = React.memo(({
 
             {/* Circular Daily Progress Ring */}
             <div
-              className="relative flex items-center justify-center"
+              className={`relative flex items-center justify-center ${
+                progressRatio >= 1 ? 'krucco-ring-complete' : ''
+              }`}
               data-testid="daily-progress-ring"
             >
               <svg

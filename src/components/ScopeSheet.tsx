@@ -243,14 +243,14 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
       aria-labelledby="scope-sheet-title"
       data-testid="scope-sheet"
       style={backdropStyle}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-6"
+      className="krucco-backdrop-in fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         style={sheetStyle}
-        className="flex flex-col w-full max-w-lg max-h-[86svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
+        className="krucco-sheet-in flex flex-col w-full max-w-lg max-h-[86svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
       >
         {/* Drag Handle (Mobile Swipe-Down Affordance) */}
         <div

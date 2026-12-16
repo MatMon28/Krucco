@@ -21,6 +21,7 @@ const KEYS = {
   cardNotes: 'krucco_card_notes_v1',
   gymQuestions: 'krucco_gym_questions_v1',
   cardOverrides: 'krucco_card_overrides_v1',
+  lastBackupAt: 'krucco_last_backup_at_v1',
 };
 
 function safeRead<T>(key: string, fallback: T): T {
@@ -81,6 +82,10 @@ export function loadSettings(): KruccoSettings {
       typeof stored.enableHaptics === 'boolean'
         ? stored.enableHaptics
         : DEFAULT_SETTINGS.enableHaptics,
+    enableSoundEffects:
+      typeof stored.enableSoundEffects === 'boolean'
+        ? stored.enableSoundEffects
+        : DEFAULT_SETTINGS.enableSoundEffects,
     typeAnswerMode:
       typeof stored.typeAnswerMode === 'boolean'
         ? stored.typeAnswerMode
@@ -207,6 +212,21 @@ export function loadCardOverrides(): CardOverridesMap {
 
 export function saveCardOverrides(overrides: CardOverridesMap): void {
   safeWrite(KEYS.cardOverrides, overrides);
+}
+
+export function loadLastBackupAt(): string | null {
+  try {
+    const raw = localStorage.getItem(KEYS.lastBackupAt);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return typeof parsed === 'string' && parsed.trim().length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastBackupAt(isoTimestamp: string): void {
+  safeWrite(KEYS.lastBackupAt, isoTimestamp);
 }
 
 export function createBackupPayload(

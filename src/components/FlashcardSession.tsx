@@ -40,6 +40,7 @@ import { evaluateTypedAnswer } from '../domain/typeAnswer';
 import { isSpeechSupported, speakGerman, stopSpeech } from '../domain/speech';
 import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
 import { haptic } from '../utils/haptics';
+import { playUiSound } from '../utils/sounds';
 import { prefersReducedMotion } from '../utils/pagePosition';
 import type {
   ActiveSessionConfig,
@@ -316,6 +317,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   useEffect(() => {
     if (!currentCard && completedCount > 0) {
       haptic('success');
+      playUiSound('complete');
       setSessionFinishedAt((prev) => prev ?? Date.now());
     }
   }, [currentCard, completedCount]);
@@ -332,6 +334,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   const handleReveal = useCallback(() => {
     if (!revealed && currentCard) {
       haptic('light');
+      playUiSound('reveal');
       setRevealed(true);
     }
   }, [revealed, currentCard]);
@@ -455,6 +458,10 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       if (!viaSwipe && swipeExitActionRef.current !== null) return;
       stopSpeech();
       haptic(rating === 'again' ? 'warning' : 'medium');
+      playUiSound(rating);
+      if (!viaSwipe) {
+        setCardEnterTick((t) => t + 1);
+      }
       setSpeakingTarget(null);
       resetCardSurfaceTransform();
 
@@ -576,6 +583,10 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       if (!viaSwipe && swipeExitActionRef.current !== null) return;
       stopSpeech();
       haptic(correct ? 'medium' : 'warning');
+      playUiSound(correct ? 'good' : 'again');
+      if (!viaSwipe) {
+        setCardEnterTick((t) => t + 1);
+      }
       setSpeakingTarget(null);
       resetCardSurfaceTransform();
 
@@ -1613,11 +1624,11 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                 } ${swipeVisual ? swipeVisual.cardClass : 'border-[var(--border-subtle)]'}`}
               >
 
-              {/* Thin Accent Top Progress Bar */}
-              <div className="h-1.5 w-full bg-[var(--ring-track)] shrink-0">
+              {/* Thin Accent Top Momentum Bar (compositor scaleX) */}
+              <div className="h-1.5 w-full bg-[var(--ring-track)] shrink-0 overflow-hidden">
                 <div
-                  className="h-full bg-[var(--accent)] transition-all duration-300 ease-out"
-                  style={{ width: `${Math.max(4, progressPct)}%` }}
+                  className="h-full w-full origin-left bg-[var(--accent)] transition-transform duration-300 ease-out"
+                  style={{ transform: `scaleX(${Math.max(0.04, Math.min(1, progressPct / 100))})` }}
                 />
               </div>
 
@@ -1690,7 +1701,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                     </span>
                   </button>
                 ) : (
-                  <div className="mt-5 pt-5 border-t border-[var(--border-subtle)]">
+                  <div className="krucco-reveal-in mt-5 pt-5 border-t border-[var(--border-subtle)]">
                     {/* Answer + German Audio (double-tap answer to replay German audio) */}
                     <div className="flex items-center justify-between gap-4">
                       <p
@@ -1834,7 +1845,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
                 <div
                   role="status"
                   data-testid="session-undo-toast"
-                  className="relative z-20 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs shrink-0"
+                  className="krucco-toast-in relative z-20 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs shrink-0"
                 >
                   <span className="text-[var(--text-secondary)] font-medium">{undoToastLabel}</span>
                   <button
@@ -2007,14 +2018,14 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
           aria-labelledby="card-options-title"
           data-testid="card-options-sheet"
           style={optionsSheetSwipe.backdropStyle}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-6"
+          className="krucco-backdrop-in fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[2px] sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) handleCloseOptions();
           }}
         >
           <div
             style={optionsSheetSwipe.sheetStyle}
-            className="flex flex-col w-full max-w-md max-h-[86svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
+            className="krucco-sheet-in flex flex-col w-full max-w-md max-h-[86svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
           >
             <div
               {...optionsSheetSwipe.dragHandleProps}

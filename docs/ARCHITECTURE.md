@@ -96,11 +96,17 @@ Pure, React-free text matching and formatting utilities:
 - `loadCachedOfficialDeck()` & `saveCachedOfficialDeck()`: versioned, quota-safe `localStorage` cache for normalized official cards and level metadata.
 - `selectPracticeAheadIds()`: powers **Practice Extra Cards** when today's queue is caught up by pulling any capped due/new cards first, then prioritizing in-scope non-buried studied cards by soonest `dueAt` (breaking ties by lowest `easeFactor` and most `lapses`), followed by unseen cards.
 
+### On-Demand Cross-Device Sync & Smart Merge (`src/domain/syncBackup.ts`)
+
+- `mergeBackupPayloads(local, incoming)`: pure, deterministic conflict-free merge keeping the newer `lastReviewedAt` per card, unioning daily `studiedCardIds` and maxing daily counters so streaks never shrink, combining custom words, notes, overrides, hidden cards, and gym questions, and preserving local device settings by default.
+- `encodeSyncCode()` & `parseBackupOrSyncCode()`: compresses `BackupPayload` (`version: 1`) into a copy-pasteable `KRUCCO1:...` gzip+base64url sync code (with raw `KRUCCO1U:...` fallback) and accepts both plain `.json` backups and sync codes seamlessly.
+- `formatRelativeBackupTime()`: formats `lastBackupAt` into concise relative labels in Settings.
+
 ## 4. Persistence & Backup Schema (`src/domain/storage.ts`)
 
 | `localStorage` Key | Type | Purpose |
 | --- | --- | --- |
-| `krucco_settings_v1` | `KruccoSettings` | Theme, accent, font size, SM-2 params, limits, `testCardLimit`, `onlyCommonMagWag`, `direction` (`en-de`/`de-en`/`mixed`), scope, audio, display, `enableSwipeGestures`, and `enableHaptics` toggles |
+| `krucco_settings_v1` | `KruccoSettings` | Theme, accent, font size, SM-2 params, limits, `testCardLimit`, `onlyCommonMagWag`, `direction` (`en-de`/`de-en`/`mixed`), scope, audio, display, `enableSwipeGestures`, `enableHaptics`, and `enableSoundEffects` toggles |
 | `krucco_progress_v1` | `Record<string, CardProgress>` | Per-card SM-2 state, ease, due timestamp, reps, lapses |
 | `krucco_daily_stats_v1` | `DailyStatsMap` | Local-date keyed `{ reviewed, newLearned, passed, studiedCardIds?, ratings? }` tracking repetitions, unique cards studied, and `again`/`hard`/`good`/`easy` button presses for the daily ring, streak, and timeframe analytics |
 | `krucco_custom_cards_v1` | `Card[]` | User-added or imported custom vocabulary cards |
@@ -109,6 +115,7 @@ Pure, React-free text matching and formatting utilities:
 | `krucco_card_notes_v1` | `CardNotesMap` | Personal mnemonics / coaching notes keyed by `cardId` |
 | `krucco_gym_questions_v1` | `string[]` | Card IDs saved to the **"Ask in the gym"** folder for translation confirmation at training |
 | `krucco_card_overrides_v1` | `CardOverridesMap` | Non-destructive per-card edits overlaid on bundled cards (supports restoring the original anytime) |
+| `krucco_last_backup_at_v1` | `string` | ISO timestamp of the most recent export, share, or sync-code copy |
 | `krucco_official_deck_cache_v1` | `CachedOfficialDeck` | Versioned normalized cache of the 1,112 official bundled terms for instant repeat startup (auto-regenerated on miss/version bump) |
 
 JSON backups (`BackupPayload`, `version: 1`, `app: 'Krucco'`) bundle `settings`, `progress`, `dailyStats`, `customCards`, and optional `hiddenCardIds`, `cardNotes`, `gymQuestionCardIds`, and `cardOverrides` (backward-compatible with earlier v1 backups).

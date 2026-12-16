@@ -121,14 +121,14 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
       aria-labelledby="card-editor-title"
       data-testid="card-editor-modal"
       style={backdropStyle}
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/55 sm:p-6"
+      className="krucco-backdrop-in fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         style={sheetStyle}
-        className="flex flex-col w-full max-w-lg max-h-[90svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
+        className="krucco-sheet-in flex flex-col w-full max-w-lg max-h-[90svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
       >
         <div
           {...dragHandleProps}

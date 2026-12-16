@@ -142,6 +142,7 @@ export interface KruccoSettings {
   speechRate: number;
   enableSwipeGestures: boolean;
   enableHaptics: boolean;
+  enableSoundEffects: boolean;
   typeAnswerMode: boolean;
 }
 

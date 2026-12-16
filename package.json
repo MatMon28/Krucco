@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/domain/srs.test.ts src/domain/importer.test.ts src/domain/subcategories.test.ts src/domain/gestures.test.ts src/domain/analytics.test.ts src/domain/search.test.ts src/domain/deckCache.test.ts src/domain/typeAnswer.test.ts",
+    "test": "tsx --test src/domain/srs.test.ts src/domain/importer.test.ts src/domain/subcategories.test.ts src/domain/gestures.test.ts src/domain/analytics.test.ts src/domain/search.test.ts src/domain/deckCache.test.ts src/domain/typeAnswer.test.ts src/domain/syncBackup.test.ts",
     "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {

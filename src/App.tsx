@@ -10,6 +10,13 @@ import { QuickAddWordModal, type CategoryOption } from './components/QuickAddWor
 import { ScopeSheet } from './components/ScopeSheet';
 import { SettingsView } from './components/SettingsView';
 import { setHapticsEnabled } from './utils/haptics';
+import { setSoundEffectsEnabled } from './utils/sounds';
+import {
+  encodeSyncCode,
+  mergeBackupPayloads,
+  parseBackupOrSyncCode,
+  type BackupMergeSummary,
+} from './domain/syncBackup';
 import {
   getDayUniqueCardCount,
   recordReviewInDailyStats,
@@ -37,9 +44,9 @@ import {
   loadDailyStats,
   loadGymQuestionCardIds,
   loadHiddenCardIds,
+  loadLastBackupAt,
   loadProgressMap,
   loadSettings,
-  parseBackupPayload,
   saveBuriedCards,
   saveCardNotes,
   saveCardOverrides,
@@ -47,12 +54,14 @@ import {
   saveDailyStats,
   saveGymQuestionCardIds,
   saveHiddenCardIds,
+  saveLastBackupAt,
   saveProgressMap,
   saveSettings,
 } from './domain/storage';
 import type {
   ActiveSessionConfig,
   AppTab,
+  BackupPayload,
   BuriedCardsMap,
   Card,
   CardNotesMap,
@@ -97,6 +106,7 @@ export default function App() {
     loadGymQuestionCardIds()
   );
   const [cardOverrides, setCardOverrides] = useState<CardOverridesMap>(() => loadCardOverrides());
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => loadLastBackupAt());
 
   const [activeTab, setActiveTab] = useState<AppTab>('learn');
   const [visitedTabs, setVisitedTabs] = useState<Record<AppTab, boolean>>({
@@ -174,6 +184,10 @@ export default function App() {
   useEffect(() => {
     setHapticsEnabled(settings.enableHaptics);
   }, [settings.enableHaptics]);
+
+  useEffect(() => {
+    setSoundEffectsEnabled(settings.enableSoundEffects);
+  }, [settings.enableSoundEffects]);
 
   // Desktop quick-search shortcut (/ or Cmd/Ctrl+K) to open Card Browser immediately
   useEffect(() => {
@@ -663,8 +677,19 @@ export default function App() {
     });
   }, []);
 
-  const handleExportBackup = useCallback(() => {
-    const payload = createBackupPayload(
+  const buildCurrentBackupPayload = useCallback(
+    () =>
+      createBackupPayload(
+        settings,
+        progressMap,
+        dailyStats,
+        customCards,
+        hiddenCardIds,
+        cardNotes,
+        gymQuestionCardIds,
+        cardOverrides
+      ),
+    [
       settings,
       progressMap,
       dailyStats,
@@ -672,58 +697,158 @@ export default function App() {
       hiddenCardIds,
       cardNotes,
       gymQuestionCardIds,
-      cardOverrides
-    );
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `krucco-backup-${getLocalDateKey()}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }, [
-    settings,
-    progressMap,
-    dailyStats,
-    customCards,
-    hiddenCardIds,
-    cardNotes,
-    gymQuestionCardIds,
-    cardOverrides,
-  ]);
+      cardOverrides,
+    ]
+  );
 
-  const handleRestoreBackup = useCallback((rawText: string) => {
-    const parsed = parseBackupPayload(rawText);
-    if (!parsed.payload || parsed.error) {
-      return { ok: false, message: parsed.error || 'Invalid backup file.' };
+  const recordBackupTimestamp = useCallback(() => {
+    const iso = new Date().toISOString();
+    setLastBackupAt(iso);
+    saveLastBackupAt(iso);
+  }, []);
+
+  const handleShareOrExportBackup = useCallback(
+    async (mode: 'share' | 'download'): Promise<{ ok: boolean; message: string }> => {
+      const payload = buildCurrentBackupPayload();
+      const jsonText = JSON.stringify(payload, null, 2);
+      const filename = `krucco-backup-${getLocalDateKey()}.json`;
+
+      if (mode === 'share' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          const file = new File([jsonText], filename, { type: 'application/json' });
+          const canShareFiles =
+            typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] });
+          if (canShareFiles) {
+            await navigator.share({
+              title: 'Krucco Backup',
+              text: 'Krucco German gymnastics vocabulary progress backup',
+              files: [file],
+            });
+            recordBackupTimestamp();
+            return {
+              ok: true,
+              message: 'Backup shared. Save it to Google Drive, iCloud, Files, or AirDrop.',
+            };
+          }
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') {
+            return { ok: true, message: 'Share cancelled.' };
+          }
+          // Fall through to standard file download if native file sharing is rejected
+        }
+      }
+
+      const blob = new Blob([jsonText], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      recordBackupTimestamp();
+      return { ok: true, message: `Saved ${filename}.` };
+    },
+    [buildCurrentBackupPayload, recordBackupTimestamp]
+  );
+
+  const handleCopySyncCode = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const code = await encodeSyncCode(buildCurrentBackupPayload());
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.setAttribute('readonly', 'true');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      recordBackupTimestamp();
+      return {
+        ok: true,
+        message: 'Sync code copied — paste it in Krucco on your other device.',
+      };
+    } catch {
+      return {
+        ok: false,
+        message: 'Could not copy to clipboard. Use Share or Download JSON instead.',
+      };
     }
-    setSettings(parsed.payload.settings);
-    saveSettings(parsed.payload.settings);
-    setProgressMap(parsed.payload.progress);
-    saveProgressMap(parsed.payload.progress);
-    setDailyStats(parsed.payload.dailyStats);
-    saveDailyStats(parsed.payload.dailyStats);
-    setCustomCards(parsed.payload.customCards);
-    saveCustomCards(parsed.payload.customCards);
-    const restoredHidden = parsed.payload.hiddenCardIds ?? [];
+  }, [buildCurrentBackupPayload, recordBackupTimestamp]);
+
+  const handlePreviewBackupSync = useCallback(
+    async (
+      rawInput: string
+    ): Promise<
+      { ok: true; payload: BackupPayload; summary: BackupMergeSummary } | { ok: false; error: string }
+    > => {
+      const parsed = await parseBackupOrSyncCode(rawInput);
+      if (!parsed.payload || parsed.error) {
+        return { ok: false, error: parsed.error || 'Could not read backup data.' };
+      }
+      const { summary } = mergeBackupPayloads(buildCurrentBackupPayload(), parsed.payload);
+      return { ok: true, payload: parsed.payload, summary };
+    },
+    [buildCurrentBackupPayload]
+  );
+
+  const applyBackupState = useCallback((target: BackupPayload) => {
+    setSettings(target.settings);
+    saveSettings(target.settings);
+    setProgressMap(target.progress);
+    saveProgressMap(target.progress);
+    setDailyStats(target.dailyStats);
+    saveDailyStats(target.dailyStats);
+    setCustomCards(target.customCards);
+    saveCustomCards(target.customCards);
+    const restoredHidden = target.hiddenCardIds ?? [];
     setHiddenCardIds(restoredHidden);
     saveHiddenCardIds(restoredHidden);
-    const restoredNotes = parsed.payload.cardNotes ?? {};
+    const restoredNotes = target.cardNotes ?? {};
     setCardNotes(restoredNotes);
     saveCardNotes(restoredNotes);
-    const restoredGymQuestions = parsed.payload.gymQuestionCardIds ?? [];
+    const restoredGymQuestions = target.gymQuestionCardIds ?? [];
     setGymQuestionCardIds(restoredGymQuestions);
     saveGymQuestionCardIds(restoredGymQuestions);
-    const restoredOverrides = parsed.payload.cardOverrides ?? {};
+    const restoredOverrides = target.cardOverrides ?? {};
     setCardOverrides(restoredOverrides);
     saveCardOverrides(restoredOverrides);
-    return {
-      ok: true,
-      message: `Backup restored (${Object.keys(parsed.payload.progress).length} card records, ${parsed.payload.customCards.length} custom terms).`,
-    };
   }, []);
+
+  const handleApplyBackup = useCallback(
+    (incoming: BackupPayload, strategy: 'merge' | 'replace') => {
+      if (strategy === 'merge') {
+        const { merged, summary } = mergeBackupPayloads(buildCurrentBackupPayload(), incoming);
+        applyBackupState(merged);
+        const parts: string[] = [];
+        if (summary.updatedCardsCount > 0) parts.push(`${summary.updatedCardsCount} cards updated`);
+        if (summary.keptLocalCardsCount > 0) parts.push(`${summary.keptLocalCardsCount} newer local kept`);
+        if (summary.addedCustomCardsCount > 0) parts.push(`+${summary.addedCustomCardsCount} custom`);
+        if (summary.addedNotesCount > 0) parts.push(`+${summary.addedNotesCount} notes`);
+        if (summary.updatedDaysCount > 0) parts.push(`${summary.updatedDaysCount} study days merged`);
+        return {
+          ok: true,
+          message:
+            parts.length > 0
+              ? `Merged cleanly (${parts.join(' · ')}).`
+              : 'Already up to date — no newer changes found.',
+        };
+      }
+
+      applyBackupState(incoming);
+      return {
+        ok: true,
+        message: `Replaced device data (${Object.keys(incoming.progress).length} card records, ${incoming.customCards.length} custom terms).`,
+      };
+    },
+    [buildCurrentBackupPayload, applyBackupState]
+  );
 
   const handleResetProgress = useCallback(() => {
     setProgressMap({});
@@ -850,12 +975,15 @@ export default function App() {
               totalCardsCount={visibleCards.length}
               hiddenCardsCount={hiddenCardIds.length}
               customCardsCount={customCards.length}
+              lastBackupAt={lastBackupAt}
               onUpdateSettings={handleUpdateSettings}
               onOpenScope={handleOpenScope}
               onImportCards={handleImportCards}
               onOpenDeckBrowser={handleOpenSettingsBrowser}
-              onExportBackup={handleExportBackup}
-              onRestoreBackup={handleRestoreBackup}
+              onShareOrExportBackup={handleShareOrExportBackup}
+              onCopySyncCode={handleCopySyncCode}
+              onPreviewBackupSync={handlePreviewBackupSync}
+              onApplyBackup={handleApplyBackup}
               onResetProgress={handleResetProgress}
             />
           </div>
