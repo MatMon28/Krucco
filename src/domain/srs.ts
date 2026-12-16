@@ -47,6 +47,8 @@ export const DEFAULT_SETTINGS: KruccoSettings = {
   showRemainingCount: true,
   autoPlayAudio: false,
   speechRate: 0.9,
+  enableSwipeGestures: true,
+  enableHaptics: true,
 };
 
 export interface SrsPreset {

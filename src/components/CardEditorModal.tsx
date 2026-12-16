@@ -8,6 +8,7 @@ import {
   type Discipline,
   type LevelNumber,
 } from '../domain/types';
+import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
 import type { CategoryOption } from './QuickAddWordModal';
 
 interface CardEditorModalProps {
@@ -41,6 +42,7 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
   const [usageEn, setUsageEn] = useState(card.usageEn || '');
   const [explanation, setExplanation] = useState(card.explanation || '');
   const [error, setError] = useState<string | null>(null);
+  const { dragHandleProps, sheetStyle, backdropStyle } = useSheetSwipeDismiss({ onClose });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -118,18 +120,29 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
       aria-modal="true"
       aria-labelledby="card-editor-title"
       data-testid="card-editor-modal"
+      style={backdropStyle}
       className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex flex-col w-full max-w-lg max-h-[90svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
-        <div className="sm:hidden pt-3 pb-1 flex justify-center" aria-hidden="true">
+      <div
+        style={sheetStyle}
+        className="flex flex-col w-full max-w-lg max-h-[90svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
+      >
+        <div
+          {...dragHandleProps}
+          className="sm:hidden pt-3 pb-1 flex justify-center touch-none cursor-grab active:cursor-grabbing"
+          aria-hidden="true"
+        >
           <div className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
+        <div
+          {...dragHandleProps}
+          className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5 touch-none"
+        >
           <div className="min-w-0">
             <h2
               id="card-editor-title"

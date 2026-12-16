@@ -4,8 +4,11 @@ All UI components live in `src/components/`. Every interactive element uses nati
 
 ## `Navigation.tsx`
 - **`DesktopTopBar`**: Sticky desktop header (`hidden md:block`, `h-16`) with brand wordmark, 4 nav tabs (`Learn`, `Categories`, `Progress`, `Settings` — `Categories` shows a rose badge dot whenever `inboxCount > 0`), and `Start Session` CTA (outlined on `learn` tab to avoid competing with the hero CTA).
-- **`MobileBottomNav`**: Fixed 4-tab bottom bar (`md:hidden`, `h-16` + `.pb-safe`) for thumb navigation, with a subtle rose indicator dot on `Categories` when unsorted words sit in `Inbox`.
+- **`MobileBottomNav`**: Fixed 4-tab bottom bar (`md:hidden`, `h-16` + `.pb-safe`) for thumb navigation with a sliding top accent bar driven directly by `src/utils/pagePosition.ts` (zero React re-renders during horizontal drags), tactile haptics on tab switches, and a subtle rose indicator dot on `Categories` when unsorted words sit in `Inbox`.
 - **`OfflineIndicator`**: Quiet floating status toast shown only when `navigator.onLine === false`.
+
+## `PageSwiper.tsx`
+- **Purpose**: Horizontal swipe navigation container across the 4 primary tabs (`Learn` ↔ `Categories` ↔ `Progress` ↔ `Settings`) with native vertical scrolling (`touch-pan-y`), damped edge resistance on the first/last tabs, per-tab scroll position restoration, `[data-no-swipe]` & horizontally scrollable ancestor yielding, and `prefers-reduced-motion` support.
 
 ## `LearnHome.tsx`
 - **Purpose**: Minimal single-focal-point home screen.
@@ -15,11 +18,11 @@ All UI components live in `src/components/`. Every interactive element uses nati
 - **Key Props**: `inboxCount`, `queue`, `settings`, `onStartSession`, `onPracticeAhead`, `onOpenScope`, `onOpenQuickAdd`, `onOpenInbox`, `onNavigate`.
 
 ## `QuickAddWordModal.tsx`
-- **Purpose**: Fast phone-first bottom sheet / desktop modal launched right from `LearnHome` (`+ Word`) to capture a new German/English word in seconds.
+- **Purpose**: Fast phone-first bottom sheet / desktop modal launched right from `LearnHome` (`+ Word`) to capture a new German/English word in seconds. Supports swipe-down-to-dismiss on mobile via `useSheetSwipeDismiss`.
 - **Behavior**: Autofocuses the German input, defaults Category to **`Inbox`** (so users can save immediately without picking a category and organize later, or pick an existing category / create a new one), and tucks optional Track, Level, Example sentence, and **"Ask in the gym"** toggle behind a clean disclosure.
 
 ## `ScopeSheet.tsx`
-- **Purpose**: 1-tap mobile bottom sheet / desktop dialog to adjust Study Scope without navigating to Settings.
+- **Purpose**: 1-tap mobile bottom sheet / desktop dialog (with swipe-down-to-dismiss on mobile) to adjust Study Scope without navigating to Settings.
 - **Controls**:
   - **Track** (`MAG`, `WAG`, `Body & Pain`) + **Common MAG & WAG only** toggle (prunes invalid category selections automatically).
   - **Levels** (`L1 Basics`, `L2 Core`, `L3 Advanced`, `L4 Elite` + `All levels`).
@@ -40,21 +43,22 @@ All UI components live in `src/components/`. Every interactive element uses nati
   - Unrevealed: full-width **Show Answer** button.
   - SRS mode: 4 distinctly color-coded rating buttons (`Again`, `Hard`, `Good`, `Easy`) with live interval previews.
   - Test mode: 2-button (`Missed`, `Got it`) bar; completion summary lists missed cards with a 1-tap **Retry Missed** button.
+- **Touch Gestures & Undo Toast**: Swipe up anywhere on an unrevealed card to reveal; after reveal, swipe right (`Good` / `Got it`) or left (`Again` / `Missed`) with live directional feedback badges, or double-tap the revealed answer to replay German pronunciation. Swipe-rating, burying, or hiding displays a 2.6-second thumb-zone Undo toast (`[data-testid="session-undo-toast"]`). Card Options also supports swipe-down-to-dismiss on mobile.
 - **Keyboard Shortcuts**: `Space`/`Enter` reveal, `1`–`4` rate (`Space` = Good), `A` speak German, `Z` (or `Cmd/Ctrl+Z`) undo, `Esc` close modal/sheet or session.
 
 ## `CardEditorModal.tsx`
-- **Purpose**: Mobile-first bottom sheet / desktop modal to modify any bundled or custom card (`german`, `english`, `category`, `discipline`, `level`, `abbrDe`, `abbrEn`, `usageDe`, `usageEn`, `explanation`) directly from an active session or from the Card Browser. Supports graduating unsorted `Inbox` cards into an existing or newly created category.
+- **Purpose**: Mobile-first bottom sheet / desktop modal (with swipe-down-to-dismiss on mobile) to modify any bundled or custom card (`german`, `english`, `category`, `discipline`, `level`, `abbrDe`, `abbrEn`, `usageDe`, `usageEn`, `explanation`) directly from an active session or from the Card Browser. Supports graduating unsorted `Inbox` cards into an existing or newly created category.
 - **Restore Original**: Bundled card edits are stored non-destructively in `cardOverrides`, displaying a 1-tap **Restore original** button whenever an official card has been modified.
 
 ## `CategoriesView.tsx`
-- **Purpose**: Fast browsing and launching of filtered SRS study sessions, studied-only tests, the **`Inbox`** unsorted folder, the **"Ask in the gym"** folder, and direct card browsing.
+- **Purpose**: Fast browsing and launching of filtered SRS study sessions, studied-only tests, grouped thematic sections, expandable subcategories, the **`Inbox`** unsorted folder, the **"Ask in the gym"** folder, and direct card browsing.
 - **Controls**:
   - Header **Browse Cards** button (`[data-testid="browse-all-btn"]`) opens `DeckBrowserModal` immediately without starting a session or test.
   - Conditional accented **`Inbox`** folder banner shown whenever words were saved without a category, with **Organize** CTA opening `DeckBrowserModal` filtered to `Inbox`.
   - Dedicated **"Ask in the gym"** folder bar with live card count, **Browse**, and **Study** buttons.
   - Two symmetrical 5-column segmented rows: **Track** (`All | Common | MAG | WAG | Body`) and **Level** (`All | L1 | L2 | L3 | L4`).
   - **Study Filter** (due cards in filter) and **Test (N)** (strictly studied cards in filter, capped by `testCardLimit`; disabled when 0 studied).
-  - Hairline-divided compact category list with **2-line wrapping group titles** (`line-clamp-2 leading-snug`) so long category names remain fully legible on phones; tap any category title to browse its cards directly, or tap **Study** / **Test**.
+  - **Thematic Sections & Expandable Subcategories**: Categories are grouped into 4 thematic sections (`Gymnastics Foundations`, `Apparatus & Skills`, `Execution & Competition`, `Body, Conditioning & Recovery`, plus conditional `Custom Topics`). Tapping a category expands its curated subcategories (`aria-expanded`, rotating `ChevronDown`), each offering 1-tap **Browse**, **Study**, and studied-only **Test**, plus a quick **Browse all N** link.
 
 ## `ProgressView.tsx`
 - **Purpose**: Compact progress & workload overview.
@@ -71,12 +75,12 @@ All UI components live in `src/components/`. Every interactive element uses nati
   - **Study & Audio**: 1-tap **Study scope** row (opens `ScopeSheet`), Direction (`EN → DE` / `DE → EN` / `Mixed`), 3-column numeric limits (**Daily goal**, **New / day**, **Test limit**), Auto-play German audio switch, and **Voice speed** (`0.75×`, `1×`, `1.15×`, `1.3×`, `1.5×`) + Test button.
 - **Collapsible Disclosure Sections (`aria-expanded`)**:
   1. **Anki Timesteps & Scaling**: Presets, learning/relearning step inputs with validation, SM-2 numeric inputs, live repetition growth preview, and 4-color sample rating preview.
-  2. **Card Display & Queue**: Switches for `showExamples`, `showCategoryKicker`, `showAbbreviations`, `showButtonIntervals`, `showRemainingCount`, plus `newCardOrder` and `dailyReviewLimit`.
+  2. **Gestures, Display & Queue**: Switches for `enableSwipeGestures`, `enableHaptics`, `showExamples`, `showCategoryKicker`, `showAbbreviations`, `showButtonIntervals`, `showRemainingCount`, plus `newCardOrder` and `dailyReviewLimit`.
   3. **Deck, Import & Backup**: Library counts (`active · hidden · custom`), quick **Hidden (N)** & **Browse** buttons, CSV/JSON file import with preview, JSON backup export/restore (including personal notes), `PWAInstallButton`, and inline two-step Reset Progress.
 
 ## `DeckBrowserModal.tsx`
-- **Purpose**: Full paginated card browser over all 870+ terms (including `Inbox`, custom, edited, gym-flagged, and hidden cards) accessible directly from Categories, LearnHome's Inbox reminder, or Settings without starting a session.
-- **Features**: Live text search, filter dropdown (`All`, `Inbox (N)`, `Ask in the gym (N)`, `Common MAG+WAG`, `MAG`, `WAG`, `Body & Pain`, `Hidden (N)`), optional clearable category filter, paginated loading (**Show more** / **Show all**) with no hard cap, inline **Add** form (blank category routes to `Inbox`), German audio playback, **Ask in the gym** toggle, **Edit** button (`CardEditorModal`), **Hide / Unhide** toggle, and delete button for custom cards.
+- **Purpose**: Full paginated card browser over all 870+ terms (including `Inbox`, custom, edited, gym-flagged, and hidden cards) accessible directly from Categories (whole category or specific subcategory), LearnHome's Inbox reminder, or Settings without starting a session. Supports swipe-down-to-dismiss on mobile.
+- **Features**: Live text search, filter dropdown (`All`, `Inbox (N)`, `Ask in the gym (N)`, `Common MAG+WAG`, `MAG`, `WAG`, `Body & Pain`, `Hidden (N)`), optional clearable category & subcategory scope breadcrumb (`Whole category` / `Show all`), paginated loading (**Show more** / **Show all**) with no hard cap, inline **Add** form (blank category routes to `Inbox`), German audio playback, **Ask in the gym** toggle, **Edit** button (`CardEditorModal`), **Hide / Unhide** toggle, and delete button for custom cards.
 
 ## `PWAInstallButton.tsx`
 - **Purpose**: Renders native PWA install CTA when `beforeinstallprompt` fires, iOS Safari Add-to-Home-Screen hint when applicable, or an installed confirmation message in standalone mode.

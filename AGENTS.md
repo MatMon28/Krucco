@@ -59,6 +59,6 @@ Offline-first German artistic gymnastics flashcards PWA (React 19 + TypeScript +
 
 ## Verification ladder
 
-1. Iterate with targeted checks: `npm run lint` (`tsc --noEmit`) and `npm test` (`tsx --test src/domain/srs.test.ts src/domain/importer.test.ts`).
+1. Iterate with targeted checks: `npm run lint` (`tsc --noEmit`) and `npm test` (`tsx --test src/domain/srs.test.ts src/domain/importer.test.ts src/domain/subcategories.test.ts src/domain/gestures.test.ts`).
 2. Before finishing any change, run `npm run check` (`npm run lint && npm test && npm run build`).
 3. For interactive UI or layout changes, verify at mobile (`390×844`) in a headless browser: zero console errors, zero horizontal overflow, fixed prompt reveal geometry, and clean Light/Dark contrast.

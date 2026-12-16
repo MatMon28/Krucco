@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Clock,
@@ -15,6 +15,13 @@ import {
 import { CardEditorModal } from './CardEditorModal';
 import type { CategoryOption } from './QuickAddWordModal';
 import {
+  SWIPE_LOCK_DISTANCE,
+  SWIPE_LOCK_RATIO,
+  cardSwipeCommitDistance,
+  resolveCardSwipeAction,
+  shouldCommitHorizontalSwipe,
+} from '../domain/gestures';
+import {
   createInitialProgress,
   formatIntervalMinutes,
   getLocalDateKey,
@@ -24,6 +31,9 @@ import {
   resolveCardDirection,
 } from '../domain/srs';
 import { isSpeechSupported, speakGerman, stopSpeech } from '../domain/speech';
+import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
+import { haptic } from '../utils/haptics';
+import { prefersReducedMotion } from '../utils/pagePosition';
 import type {
   ActiveSessionConfig,
   Card,
@@ -150,6 +160,27 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   const [noteDraft, setNoteDraft] = useState('');
   const [confirmCardReset, setConfirmCardReset] = useState(false);
 
+  // Kohei-inspired transient thumb-zone Undo notice (for swipe-rates, bury, hide)
+  const [undoToastLabel, setUndoToastLabel] = useState<string | null>(null);
+  const undoToastTimerRef = useRef<number | null>(null);
+
+  // Post-reveal horizontal card swipe state
+  const [cardDragX, setCardDragX] = useState(0);
+  const [cardDragging, setCardDragging] = useState(false);
+  const cardSurfaceRef = useRef<HTMLDivElement>(null);
+  const cardGestureRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startTime: number;
+    lastX: number;
+    lastTime: number;
+    velocityX: number;
+    width: number;
+    lockedAxis: 'none' | 'horizontal' | 'vertical';
+  } | null>(null);
+  const lastAnswerTapRef = useRef<number>(0);
+
   // Category test tracking
   const [testCorrectIds, setTestCorrectIds] = useState<string[]>([]);
   const [testMissedIds, setTestMissedIds] = useState<string[]>([]);
@@ -190,10 +221,34 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     setShowOptions(true);
   }, [currentPersonalNote]);
 
+  const showUndoToast = useCallback((label: string) => {
+    if (undoToastTimerRef.current !== null) {
+      window.clearTimeout(undoToastTimerRef.current);
+    }
+    setUndoToastLabel(label);
+    undoToastTimerRef.current = window.setTimeout(() => {
+      setUndoToastLabel(null);
+      undoToastTimerRef.current = null;
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (undoToastTimerRef.current !== null) {
+        window.clearTimeout(undoToastTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCloseOptions = useCallback(() => {
     setShowOptions(false);
     setConfirmCardReset(false);
   }, []);
+
+  const optionsSheetSwipe = useSheetSwipeDismiss({
+    onClose: handleCloseOptions,
+    enabled: showOptions && !showEditor,
+  });
 
   const handleSpeakMain = useCallback(() => {
     if (!currentCard) return;
@@ -212,6 +267,12 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   }, [currentCardId]);
 
   useEffect(() => {
+    if (!currentCard && completedCount > 0) {
+      haptic('success');
+    }
+  }, [currentCard, completedCount]);
+
+  useEffect(() => {
     if (revealed && settings.autoPlayAudio && currentCard) {
       handleSpeakMain();
     }
@@ -219,6 +280,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
 
   const handleReveal = useCallback(() => {
     if (!revealed && currentCard) {
+      haptic('light');
       setRevealed(true);
     }
   }, [revealed, currentCard]);
@@ -226,6 +288,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   const handleHideCurrent = useCallback(() => {
     if (!currentCardId) return;
     stopSpeech();
+    haptic('light');
     setSpeakingTarget(null);
     setShowOptions(false);
     setConfirmCardReset(false);
@@ -242,11 +305,13 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     ]);
     setRevealed(false);
     setQueue((prev) => prev.filter((id) => id !== currentCardId));
-  }, [currentCardId, onHideCard, queue, completedCount, revealed]);
+    showUndoToast('Card hidden');
+  }, [currentCardId, onHideCard, queue, completedCount, revealed, showUndoToast]);
 
   const handleBuryCurrent = useCallback(() => {
     if (!currentCardId) return;
     stopSpeech();
+    haptic('light');
     setSpeakingTarget(null);
     setShowOptions(false);
     setConfirmCardReset(false);
@@ -263,7 +328,8 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     ]);
     setRevealed(false);
     setQueue((prev) => prev.filter((id) => id !== currentCardId));
-  }, [currentCardId, onBuryCard, queue, completedCount, revealed]);
+    showUndoToast('Buried until tomorrow');
+  }, [currentCardId, onBuryCard, queue, completedCount, revealed, showUndoToast]);
 
   const handleSaveNote = useCallback(() => {
     if (!currentCardId) return;
@@ -279,10 +345,13 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
   }, [currentCardId, onResetCard]);
 
   const handleSrsAnswer = useCallback(
-    (rating: Rating) => {
+    (rating: Rating, viaSwipe = false) => {
       if (!currentCardId || !revealed) return;
       stopSpeech();
+      haptic(rating === 'again' ? 'warning' : 'medium');
       setSpeakingTarget(null);
+      setCardDragX(0);
+      setCardDragging(false);
 
       const res = onRateSrs(currentCardId, rating);
 
@@ -317,14 +386,24 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
         setCompletedCount((c) => c + 1);
         setQueue(rest);
       }
+
+      if (viaSwipe) {
+        showUndoToast(rating === 'again' ? 'Rated Again' : 'Rated Good');
+      }
     },
-    [currentCardId, revealed, onRateSrs, queue, completedCount]
+    [currentCardId, revealed, onRateSrs, queue, completedCount, showUndoToast]
   );
 
   const handleUndo = useCallback(() => {
     if (undoStack.length === 0) return;
     stopSpeech();
+    haptic('warning');
     setSpeakingTarget(null);
+    setUndoToastLabel(null);
+    if (undoToastTimerRef.current !== null) {
+      window.clearTimeout(undoToastTimerRef.current);
+      undoToastTimerRef.current = null;
+    }
 
     const last = undoStack[undoStack.length - 1];
     if (last.kind === 'hide') {
@@ -367,7 +446,10 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     (correct: boolean) => {
       if (!currentCardId || !revealed) return;
       stopSpeech();
+      haptic(correct ? 'medium' : 'warning');
       setSpeakingTarget(null);
+      setCardDragX(0);
+      setCardDragging(false);
 
       if (correct) {
         setTestCorrectIds((prev) => [...prev, currentCardId]);
@@ -380,6 +462,145 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
     },
     [currentCardId, revealed]
   );
+
+  // Card pointer gestures: swipe up to reveal (unrevealed), swipe right=Good / left=Again (revealed)
+  const handleCardPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!settings.enableSwipeGestures || !e.isPrimary || e.button !== 0 || showOptions || showEditor) {
+        return;
+      }
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        target.closest('button:not([data-allow-card-gesture="true"]), input, textarea, select, a')
+      ) {
+        return;
+      }
+      const width = cardSurfaceRef.current?.clientWidth || window.innerWidth || 390;
+      cardGestureRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        startTime: e.timeStamp,
+        lastX: e.clientX,
+        lastTime: e.timeStamp,
+        velocityX: 0,
+        width,
+        lockedAxis: 'none',
+      };
+    },
+    [settings.enableSwipeGestures, showOptions, showEditor]
+  );
+
+  const handleCardPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const g = cardGestureRef.current;
+      if (!g || g.pointerId !== e.pointerId) return;
+
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+
+      if (g.lockedAxis === 'none') {
+        if (!revealed) {
+          // Before reveal: upward swipe reveals card
+          if (dy < -42 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+            cardGestureRef.current = null;
+            handleReveal();
+          }
+          return;
+        }
+
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+          g.lockedAxis = 'vertical';
+          cardGestureRef.current = null;
+          return;
+        }
+
+        if (Math.abs(dx) < SWIPE_LOCK_DISTANCE || Math.abs(dx) < Math.abs(dy) * SWIPE_LOCK_RATIO) {
+          return;
+        }
+
+        g.lockedAxis = 'horizontal';
+        setCardDragging(true);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore if unsupported
+        }
+      }
+
+      if (g.lockedAxis !== 'horizontal') return;
+
+      const dt = e.timeStamp - g.lastTime;
+      if (dt > 0) {
+        g.velocityX = (e.clientX - g.lastX) / dt;
+      }
+      g.lastX = e.clientX;
+      g.lastTime = e.timeStamp;
+
+      const clamped = Math.max(-180, Math.min(180, dx));
+      setCardDragX(clamped);
+    },
+    [revealed, handleReveal]
+  );
+
+  const handleCardPointerEnd = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const g = cardGestureRef.current;
+      if (!g || g.pointerId !== e.pointerId) return;
+      cardGestureRef.current = null;
+
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore
+      }
+
+      if (g.lockedAxis !== 'horizontal' || !revealed) {
+        setCardDragging(false);
+        setCardDragX(0);
+        return;
+      }
+
+      const dx = e.clientX - g.startX;
+      const elapsed = Math.max(1, e.timeStamp - g.startTime);
+      const velocity = e.timeStamp - g.lastTime < 120 ? g.velocityX : 0;
+
+      const committed = shouldCommitHorizontalSwipe({
+        distance: dx,
+        width: g.width,
+        elapsedMs: elapsed,
+        instantVelocityPxPerMs: velocity,
+        mode: 'card',
+      });
+
+      setCardDragging(false);
+      setCardDragX(0);
+
+      if (!committed) return;
+
+      const action = resolveCardSwipeAction(dx, isTestMode);
+      if (action === 'good') handleSrsAnswer('good', true);
+      else if (action === 'again') handleSrsAnswer('again', true);
+      else if (action === 'got-it') handleTestAnswer(true);
+      else if (action === 'missed') handleTestAnswer(false);
+    },
+    [revealed, isTestMode, handleSrsAnswer, handleTestAnswer]
+  );
+
+  const handleAnswerTap = useCallback(() => {
+    if (!speechAvailable) return;
+    const now = Date.now();
+    if (now - lastAnswerTapRef.current < 320) {
+      lastAnswerTapRef.current = 0;
+      haptic('light');
+      handleSpeakMain();
+    } else {
+      lastAnswerTapRef.current = now;
+    }
+  }, [speechAvailable, handleSpeakMain]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -687,83 +908,145 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
 
       {/* Main Style 3 Flashcard Container */}
       <main className="flex-1 min-h-0 mx-auto w-full max-w-2xl px-3.5 sm:px-5 pb-4 pt-1 flex flex-col">
-        <div className="flex-1 min-h-0 flex flex-col rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
-          {/* Thin Accent Top Progress Bar */}
-          <div className="h-1.5 w-full bg-[var(--ring-track)] shrink-0">
+        {(() => {
+          const reduced = prefersReducedMotion();
+          const commitDist = cardSwipeCommitDistance(
+            cardSurfaceRef.current?.clientWidth || 390
+          );
+          const swipeProgress = Math.min(1, Math.abs(cardDragX) / commitDist);
+          const swipeAction =
+            Math.abs(cardDragX) > 14 ? resolveCardSwipeAction(cardDragX, isTestMode) : null;
+          const swipeLabel =
+            swipeAction === 'good'
+              ? 'Good'
+              : swipeAction === 'again'
+                ? 'Again'
+                : swipeAction === 'got-it'
+                  ? 'Got it'
+                  : swipeAction === 'missed'
+                    ? 'Missed'
+                    : null;
+          const swipeIsPositive = swipeAction === 'good' || swipeAction === 'got-it';
+
+          const cardTransformStyle: React.CSSProperties | undefined =
+            cardDragX !== 0 && !reduced
+              ? {
+                  transform: `translate3d(${cardDragX}px, 0, 0) rotate(${(cardDragX * 0.022).toFixed(2)}deg)`,
+                  transition: cardDragging
+                    ? 'none'
+                    : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                }
+              : cardDragging
+                ? undefined
+                : {
+                    transition: reduced ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  };
+
+          return (
             <div
-              className="h-full bg-[var(--accent)] transition-all duration-300 ease-out"
-              style={{ width: `${Math.max(4, progressPct)}%` }}
-            />
-          </div>
-
-          {/* Scrollable Card Content — Prompt anchored at fixed top position so it NEVER shifts on reveal */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-5 pb-6 sm:px-10 sm:pt-7 flex flex-col">
-            {/* Quiet Unboxed Metadata Kicker (fixed height slot when enabled) */}
-            {settings.showCategoryKicker && (
-              <p
-                className="text-center text-xs font-medium text-[var(--text-muted)] shrink-0"
-                data-testid="card-kicker"
-              >
-                <span>{currentCard.categoryNameEn}</span>
-                <span className="mx-1.5" aria-hidden="true">·</span>
-                <span>{disciplineDisplay}</span>
-                <span className="mx-1.5" aria-hidden="true">·</span>
-                <span>L{currentCard.level}</span>
-              </p>
-            )}
-
-            {/* Fixed-Position Prompt Block (identical coordinates before and after reveal) */}
-            <div className="mt-8 sm:mt-11 flex items-start justify-between gap-4 shrink-0">
-              <h2
-                onClick={!revealed ? handleReveal : undefined}
-                className={`font-display font-medium leading-snug tracking-tight transition-colors ${textScale} ${
-                  revealed
-                    ? 'text-[var(--text-secondary)]'
-                    : 'text-[var(--text-primary)] cursor-pointer'
-                }`}
-                data-testid="card-prompt"
-              >
-                {promptText}
-              </h2>
-
-              {resolvedDirection === 'de-en' && speechAvailable && (
-                <button
-                  type="button"
-                  onClick={handleSpeakMain}
-                  aria-label="Listen to German pronunciation"
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer ${
-                    speakingTarget === 'main'
-                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                      : 'bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)]'
+              ref={cardSurfaceRef}
+              onPointerDown={handleCardPointerDown}
+              onPointerMove={handleCardPointerMove}
+              onPointerUp={handleCardPointerEnd}
+              onPointerCancel={handleCardPointerEnd}
+              style={cardTransformStyle}
+              data-testid="flashcard-surface"
+              className="relative flex-1 min-h-0 flex flex-col rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden touch-pan-y"
+            >
+              {/* Live Swipe Rating Indicator Badge (only visible while actively swiping a revealed card) */}
+              {swipeLabel && (
+                <div
+                  aria-hidden="true"
+                  data-testid="card-swipe-cue"
+                  style={{ opacity: Math.max(0.25, swipeProgress) }}
+                  className={`pointer-events-none absolute top-4 z-20 rounded-xl border px-3 py-1.5 text-xs font-bold tracking-tight shadow-xs ${
+                    swipeIsPositive
+                      ? 'left-4 rating-btn-good'
+                      : 'right-4 rating-btn-again'
                   }`}
                 >
-                  <Volume2 className="w-5 h-5" />
-                </button>
+                  {swipeLabel}
+                </div>
               )}
-            </div>
 
-            {/* Lower Area: Tap-to-Reveal Zone (unrevealed) OR Answer + Context (revealed) */}
-            {!revealed ? (
-              <button
-                type="button"
-                onClick={handleReveal}
-                aria-label="Reveal answer"
-                className="mt-5 flex-1 w-full flex flex-col items-start justify-start pt-5 border-t border-transparent text-left cursor-pointer group"
-              >
-                <span className="text-xs text-[var(--text-muted)] opacity-75 group-hover:opacity-100 transition-opacity">
-                  Tap to reveal {resolvedDirection === 'en-de' ? 'German' : 'English'}
-                </span>
-              </button>
-            ) : (
-              <div className="mt-5 pt-5 border-t border-[var(--border-subtle)]">
-                {/* Answer + German Audio */}
-                <div className="flex items-center justify-between gap-4">
+              {/* Thin Accent Top Progress Bar */}
+              <div className="h-1.5 w-full bg-[var(--ring-track)] shrink-0">
+                <div
+                  className="h-full bg-[var(--accent)] transition-all duration-300 ease-out"
+                  style={{ width: `${Math.max(4, progressPct)}%` }}
+                />
+              </div>
+
+              {/* Scrollable Card Content — Prompt anchored at fixed top position so it NEVER shifts on reveal */}
+              <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-5 pb-6 sm:px-10 sm:pt-7 flex flex-col">
+                {/* Quiet Unboxed Metadata Kicker (fixed height slot when enabled) */}
+                {settings.showCategoryKicker && (
                   <p
-                    className={`font-display font-bold leading-snug tracking-tight text-[var(--text-primary)] ${textScale}`}
-                    data-testid="card-answer"
+                    className="text-center text-xs font-medium text-[var(--text-muted)] shrink-0"
+                    data-testid="card-kicker"
                   >
-                    {answerText}
+                    <span>{currentCard.categoryNameEn}</span>
+                    <span className="mx-1.5" aria-hidden="true">·</span>
+                    <span>{disciplineDisplay}</span>
+                    <span className="mx-1.5" aria-hidden="true">·</span>
+                    <span>L{currentCard.level}</span>
                   </p>
+                )}
+
+                {/* Fixed-Position Prompt Block (identical coordinates before and after reveal) */}
+                <div className="mt-8 sm:mt-11 flex items-start justify-between gap-4 shrink-0">
+                  <h2
+                    onClick={!revealed ? handleReveal : undefined}
+                    className={`font-display font-medium leading-snug tracking-tight transition-colors ${textScale} ${
+                      revealed
+                        ? 'text-[var(--text-secondary)]'
+                        : 'text-[var(--text-primary)] cursor-pointer'
+                    }`}
+                    data-testid="card-prompt"
+                  >
+                    {promptText}
+                  </h2>
+
+                  {resolvedDirection === 'de-en' && speechAvailable && (
+                    <button
+                      type="button"
+                      onClick={handleSpeakMain}
+                      aria-label="Listen to German pronunciation"
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                        speakingTarget === 'main'
+                          ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                          : 'bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-hover)]'
+                      }`}
+                    >
+                      <Volume2 className="w-5 h-5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Lower Area: Tap-to-Reveal Zone (unrevealed) OR Answer + Context (revealed) */}
+                {!revealed ? (
+                  <button
+                    type="button"
+                    onClick={handleReveal}
+                    data-allow-card-gesture="true"
+                    aria-label="Reveal answer"
+                    className="mt-5 flex-1 w-full flex flex-col items-start justify-start pt-5 border-t border-transparent text-left cursor-pointer group"
+                  >
+                    <span className="text-xs text-[var(--text-muted)] opacity-75 group-hover:opacity-100 transition-opacity">
+                      Tap to reveal {resolvedDirection === 'en-de' ? 'German' : 'English'}
+                    </span>
+                  </button>
+                ) : (
+                  <div className="mt-5 pt-5 border-t border-[var(--border-subtle)]">
+                    {/* Answer + German Audio (double-tap answer to replay German audio) */}
+                    <div className="flex items-center justify-between gap-4">
+                      <p
+                        onClick={handleAnswerTap}
+                        className={`font-display font-bold leading-snug tracking-tight text-[var(--text-primary)] ${textScale}`}
+                        data-testid="card-answer"
+                      >
+                        {answerText}
+                      </p>
 
                   {resolvedDirection === 'en-de' && speechAvailable && (
                     <button
@@ -844,6 +1127,25 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
             )}
           </div>
 
+          {/* Transient Thumb-Zone Undo Toast (for swipe-rates, bury, hide) */}
+          {undoToastLabel && undoStack.length > 0 && (
+            <div
+              role="status"
+              data-testid="session-undo-toast"
+              className="mx-4 sm:mx-8 mb-2 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs shrink-0"
+            >
+              <span className="text-[var(--text-secondary)] font-medium">{undoToastLabel}</span>
+              <button
+                type="button"
+                onClick={handleUndo}
+                className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] hover:underline cursor-pointer min-h-[32px] px-1"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                <span>Undo</span>
+              </button>
+            </div>
+          )}
+
           {/* Pinned Thumb-Zone Footer Controls */}
           <div className="shrink-0 border-t border-[var(--border-subtle)]/70 bg-[var(--bg-surface)] px-4 sm:px-8 pt-3.5 pb-4 pb-safe">
             {!revealed ? (
@@ -899,13 +1201,21 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
               </div>
             )}
 
+            {revealed && settings.enableSwipeGestures && (
+              <p className="mt-2 sm:hidden text-center text-[11px] text-[var(--text-muted)]">
+                Swipe left {isTestMode ? 'Missed' : 'Again'} · Swipe right {isTestMode ? 'Got it' : 'Good'}
+              </p>
+            )}
+
             {revealed && !isTestMode && (
               <p className="mt-2.5 hidden sm:block text-center text-[11px] text-[var(--text-muted)]">
                 Keys: 1 Again · 2 Hard · 3 Good · 4 Easy · A Listen
               </p>
             )}
           </div>
-        </div>
+            </div>
+          );
+        })()}
       </main>
 
       {/* Minimal Anki Card Options Bottom Sheet */}
@@ -915,17 +1225,28 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
           aria-modal="true"
           aria-labelledby="card-options-title"
           data-testid="card-options-sheet"
+          style={optionsSheetSwipe.backdropStyle}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) handleCloseOptions();
           }}
         >
-          <div className="flex flex-col w-full max-w-md max-h-[86svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
-            <div className="sm:hidden pt-3 pb-1 flex justify-center" aria-hidden="true">
+          <div
+            style={optionsSheetSwipe.sheetStyle}
+            className="flex flex-col w-full max-w-md max-h-[86svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
+          >
+            <div
+              {...optionsSheetSwipe.dragHandleProps}
+              className="sm:hidden pt-3 pb-1 flex justify-center touch-none cursor-grab active:cursor-grabbing"
+              aria-hidden="true"
+            >
               <div className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
             </div>
 
-            <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-3 border-b border-[var(--border-subtle)]">
+            <div
+              {...optionsSheetSwipe.dragHandleProps}
+              className="flex items-center justify-between gap-3 px-5 pt-3 pb-3 border-b border-[var(--border-subtle)] touch-none"
+            >
               <div className="min-w-0">
                 <h2
                   id="card-options-title"

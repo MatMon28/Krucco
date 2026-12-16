@@ -5,10 +5,12 @@ import { DeckBrowserModal, type BrowserFilter } from './components/DeckBrowserMo
 import { FlashcardSession } from './components/FlashcardSession';
 import { LearnHome } from './components/LearnHome';
 import { DesktopTopBar, MobileBottomNav, OfflineIndicator } from './components/Navigation';
+import { PageSwiper } from './components/PageSwiper';
 import { ProgressView } from './components/ProgressView';
 import { QuickAddWordModal, type CategoryOption } from './components/QuickAddWordModal';
 import { ScopeSheet } from './components/ScopeSheet';
 import { SettingsView } from './components/SettingsView';
+import { setHapticsEnabled } from './utils/haptics';
 import { matchesStudyScope } from './domain/commonTerms';
 import { applyCardOverrides, isInboxCard, mergeCards, normalizeFigDataset } from './domain/importer';
 import {
@@ -77,6 +79,8 @@ const LIGHT_THEME_COLORS: Record<KruccoSettings['accent'], string> = {
   cobalt: '#F8FAFC',
 };
 
+const APP_TABS: readonly AppTab[] = ['learn', 'categories', 'progress', 'settings'];
+
 export default function App() {
   const [bundledCards, setBundledCards] = useState<Card[]>([]);
   const [levels, setLevels] = useState<LevelMeta[]>([]);
@@ -102,9 +106,14 @@ export default function App() {
   const [deckBrowserState, setDeckBrowserState] = useState<{
     filter: BrowserFilter;
     categoryId?: string | null;
+    subcategoryId?: string | null;
   } | null>(null);
   const [showScopeSheet, setShowScopeSheet] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+
+  useEffect(() => {
+    setHapticsEnabled(settings.enableHaptics);
+  }, [settings.enableHaptics]);
 
   // Register offline service worker cleanly
   useEffect(() => {
@@ -724,70 +733,85 @@ export default function App() {
         inboxCount={inboxCardIds.length}
       />
 
-      {activeTab === 'learn' && (
-        <LearnHome
-          todayReviewed={todayRecord.reviewed}
-          dailyGoal={settings.dailyGoal}
-          streak={streak}
-          masteredCount={masteredCount}
-          learningCount={learningCount}
-          totalDeckCount={visibleCards.length}
-          inboxCount={inboxCardIds.length}
-          queue={studyQueue}
-          settings={settings}
-          onStartSession={handleStartDailySession}
-          onPracticeAhead={handlePracticeAhead}
-          onOpenScope={() => setShowScopeSheet(true)}
-          onOpenQuickAdd={() => setShowQuickAdd(true)}
-          onOpenInbox={() => setDeckBrowserState({ filter: 'INBOX', categoryId: null })}
-          onNavigate={setActiveTab}
-        />
-      )}
+      <PageSwiper
+        tabs={APP_TABS}
+        activeTab={activeTab}
+        onChangeTab={setActiveTab}
+        disabled={
+          !settings.enableSwipeGestures ||
+          showScopeSheet ||
+          showQuickAdd ||
+          deckBrowserState !== null
+        }
+      >
+        {activeTab === 'learn' && (
+          <LearnHome
+            todayReviewed={todayRecord.reviewed}
+            dailyGoal={settings.dailyGoal}
+            streak={streak}
+            masteredCount={masteredCount}
+            learningCount={learningCount}
+            totalDeckCount={visibleCards.length}
+            inboxCount={inboxCardIds.length}
+            queue={studyQueue}
+            settings={settings}
+            onStartSession={handleStartDailySession}
+            onPracticeAhead={handlePracticeAhead}
+            onOpenScope={() => setShowScopeSheet(true)}
+            onOpenQuickAdd={() => setShowQuickAdd(true)}
+            onOpenInbox={() =>
+              setDeckBrowserState({ filter: 'INBOX', categoryId: null, subcategoryId: null })
+            }
+            onNavigate={setActiveTab}
+          />
+        )}
 
-      {activeTab === 'categories' && (
-        <CategoriesView
-          cards={visibleCards}
-          progressMap={progressMap}
-          testCardLimit={settings.testCardLimit}
-          gymQuestionIds={validGymQuestionIds}
-          inboxCardIds={inboxCardIds}
-          onStartCustomSession={(config) => setActiveSession(config)}
-          onOpenBrowser={(opts) =>
-            setDeckBrowserState({
-              filter: opts?.filter ?? 'ALL',
-              categoryId: opts?.categoryId ?? null,
-            })
-          }
-        />
-      )}
+        {activeTab === 'categories' && (
+          <CategoriesView
+            cards={visibleCards}
+            progressMap={progressMap}
+            testCardLimit={settings.testCardLimit}
+            gymQuestionIds={validGymQuestionIds}
+            inboxCardIds={inboxCardIds}
+            onStartCustomSession={(config) => setActiveSession(config)}
+            onOpenBrowser={(opts) =>
+              setDeckBrowserState({
+                filter: opts?.filter ?? 'ALL',
+                categoryId: opts?.categoryId ?? null,
+                subcategoryId: opts?.subcategoryId ?? null,
+              })
+            }
+          />
+        )}
 
-      {activeTab === 'progress' && (
-        <ProgressView
-          cards={visibleCards}
-          levels={levels}
-          progressMap={progressMap}
-          dailyStats={dailyStats}
-          onStartDifficultSession={handleStartDifficultSession}
-        />
-      )}
+        {activeTab === 'progress' && (
+          <ProgressView
+            cards={visibleCards}
+            levels={levels}
+            progressMap={progressMap}
+            dailyStats={dailyStats}
+            onStartDifficultSession={handleStartDifficultSession}
+          />
+        )}
 
-      {activeTab === 'settings' && (
-        <SettingsView
-          settings={settings}
-          totalCardsCount={visibleCards.length}
-          hiddenCardsCount={hiddenCardIds.length}
-          customCardsCount={customCards.length}
-          onUpdateSettings={handleUpdateSettings}
-          onOpenScope={() => setShowScopeSheet(true)}
-          onImportCards={handleImportCards}
-          onOpenDeckBrowser={(filter = 'ALL') =>
-            setDeckBrowserState({ filter, categoryId: null })
-          }
-          onExportBackup={handleExportBackup}
-          onRestoreBackup={handleRestoreBackup}
-          onResetProgress={handleResetProgress}
-        />
-      )}
+        {activeTab === 'settings' && (
+          <SettingsView
+            settings={settings}
+            totalCardsCount={visibleCards.length}
+            hiddenCardsCount={hiddenCardIds.length}
+            customCardsCount={customCards.length}
+            onUpdateSettings={handleUpdateSettings}
+            onOpenScope={() => setShowScopeSheet(true)}
+            onImportCards={handleImportCards}
+            onOpenDeckBrowser={(filter = 'ALL') =>
+              setDeckBrowserState({ filter, categoryId: null, subcategoryId: null })
+            }
+            onExportBackup={handleExportBackup}
+            onRestoreBackup={handleRestoreBackup}
+            onResetProgress={handleResetProgress}
+          />
+        )}
+      </PageSwiper>
 
       <MobileBottomNav
         activeTab={activeTab}
@@ -825,6 +849,7 @@ export default function App() {
           overriddenCardIds={overriddenSet}
           initialFilter={deckBrowserState.filter}
           initialCategory={deckBrowserState.categoryId ?? null}
+          initialSubcategory={deckBrowserState.subcategoryId ?? null}
           speechRate={settings.speechRate}
           onAddCustomCard={handleAddCustomCard}
           onDeleteCustomCard={handleDeleteCustomCard}

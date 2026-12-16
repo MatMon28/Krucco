@@ -7,6 +7,7 @@ import {
   type Discipline,
   type LevelNumber,
 } from '../domain/types';
+import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
 
 export interface CategoryOption {
   id: string;
@@ -37,6 +38,7 @@ export const QuickAddWordModal: React.FC<QuickAddWordModalProps> = ({
   const [usageDe, setUsageDe] = useState('');
   const [askInGym, setAskInGym] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { dragHandleProps, sheetStyle, backdropStyle } = useSheetSwipeDismiss({ onClose });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -113,18 +115,29 @@ export const QuickAddWordModal: React.FC<QuickAddWordModalProps> = ({
       aria-modal="true"
       aria-labelledby="quick-add-title"
       data-testid="quick-add-modal"
+      style={backdropStyle}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex flex-col w-full max-w-md max-h-[90svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
-        <div className="sm:hidden pt-3 pb-1 flex justify-center" aria-hidden="true">
+      <div
+        style={sheetStyle}
+        className="flex flex-col w-full max-w-md max-h-[90svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
+      >
+        <div
+          {...dragHandleProps}
+          className="sm:hidden pt-3 pb-1 flex justify-center touch-none cursor-grab active:cursor-grabbing"
+          aria-hidden="true"
+        >
           <div className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
+        <div
+          {...dragHandleProps}
+          className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5 touch-none"
+        >
           <div>
             <h2
               id="quick-add-title"

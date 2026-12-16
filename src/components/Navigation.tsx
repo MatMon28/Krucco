@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BarChart3, GraduationCap, LayoutGrid, Settings, WifiOff } from 'lucide-react';
 import type { AppTab } from '../domain/types';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { haptic } from '../utils/haptics';
+import { getPagePosition, subscribePagePosition } from '../utils/pagePosition';
 
 interface NavigationProps {
   activeTab: AppTab;
@@ -96,12 +98,49 @@ export const MobileBottomNav: React.FC<{
   onSelectTab: (tab: AppTab) => void;
   inboxCount?: number;
 }> = ({ activeTab, onSelectTab, inboxCount = 0 }) => {
+  const indicatorRef = useRef<HTMLDivElement>(null);
+  const activeIndex = Math.max(
+    0,
+    NAV_ITEMS.findIndex((item) => item.id === activeTab)
+  );
+
+  // Live zero-rerender tracking of horizontal page swipe position (inspired by Kohei)
+  useEffect(() => {
+    const syncIndicator = () => {
+      const el = indicatorRef.current;
+      if (!el) return;
+      const pos = getPagePosition();
+      if (pos !== null) {
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(${pos * 100}%, 0, 0)`;
+      } else {
+        el.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = `translate3d(${activeIndex * 100}%, 0, 0)`;
+      }
+    };
+
+    syncIndicator();
+    return subscribePagePosition(syncIndicator);
+  }, [activeIndex]);
+
   return (
     <nav
       aria-label="Mobile navigation"
+      data-no-swipe="true"
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md pb-safe"
     >
-      <div className="grid grid-cols-4 h-16">
+      {/* Sliding active indicator bar that glides live with PageSwiper drags */}
+      <div className="relative h-0.5 w-full overflow-hidden" aria-hidden="true">
+        <div
+          ref={indicatorRef}
+          className="h-full w-1/4 flex justify-center"
+          style={{ transform: `translate3d(${activeIndex * 100}%, 0, 0)` }}
+        >
+          <span className="h-full w-10 rounded-full bg-[var(--accent)]" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 h-[62px]">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -110,9 +149,12 @@ export const MobileBottomNav: React.FC<{
             <button
               key={item.id}
               type="button"
-              onClick={() => onSelectTab(item.id)}
+              onClick={() => {
+                if (!active) haptic('light');
+                onSelectTab(item.id);
+              }}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] transition-colors duration-150 ${
+              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] min-w-[44px] transition-colors duration-150 cursor-pointer ${
                 active
                   ? 'text-[var(--accent)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

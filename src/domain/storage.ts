@@ -73,6 +73,14 @@ export function loadSettings(): KruccoSettings {
       typeof stored.testCardLimit === 'number' && Number.isFinite(stored.testCardLimit)
         ? Math.max(1, Math.min(200, Math.round(stored.testCardLimit)))
         : DEFAULT_SETTINGS.testCardLimit,
+    enableSwipeGestures:
+      typeof stored.enableSwipeGestures === 'boolean'
+        ? stored.enableSwipeGestures
+        : DEFAULT_SETTINGS.enableSwipeGestures,
+    enableHaptics:
+      typeof stored.enableHaptics === 'boolean'
+        ? stored.enableHaptics
+        : DEFAULT_SETTINGS.enableHaptics,
   };
 }
 

@@ -278,7 +278,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* Accent Color */}
           <div className="px-4 py-3.5 space-y-2.5">
             <span className="block text-sm font-medium text-[var(--text-primary)]">Accent</span>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {ACCENT_OPTIONS.map((opt) => {
                 const active = settings.accent === opt.id;
                 return (
@@ -287,7 +287,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     onClick={() => onUpdateSettings({ accent: opt.id })}
                     aria-pressed={active}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold transition-colors min-h-[42px] cursor-pointer ${
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors min-h-[44px] cursor-pointer ${
                       active
                         ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
@@ -866,9 +866,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 id="settings-display-heading"
                 className="text-sm font-semibold text-[var(--text-primary)]"
               >
-                Card Display &amp; Queue
+                Gestures, Display &amp; Queue
               </h2>
               <p className="mt-0.5 text-xs text-[var(--text-muted)] truncate">
+                {settings.enableSwipeGestures ? 'Gestures on' : 'Gestures off'} ·{' '}
                 {settings.showExamples ? 'Examples on' : 'Examples off'} ·{' '}
                 {settings.newCardOrder === 'level'
                   ? 'Level 1 → 4'
@@ -891,6 +892,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               {(
                 [
+                  {
+                    key: 'enableSwipeGestures',
+                    label: 'Swipe gestures',
+                    desc: 'Swipe between tabs and swipe left/right to rate cards',
+                  },
+                  {
+                    key: 'enableHaptics',
+                    label: 'Haptic feedback',
+                    desc: 'Subtle vibration on card ratings, swipes, and tab switches',
+                  },
                   {
                     key: 'showExamples',
                     label: 'Usage examples & explanations',

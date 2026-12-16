@@ -13,6 +13,8 @@ import {
 import { isCommonMagWagCard } from '../domain/commonTerms';
 import { isInboxCard } from '../domain/importer';
 import { isSpeechSupported, speakGerman } from '../domain/speech';
+import { getCardSubcategory, getSubcategoryName } from '../domain/subcategories';
+import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
 import {
   INBOX_CATEGORY_ID,
   INBOX_CATEGORY_NAME,
@@ -34,6 +36,7 @@ interface DeckBrowserModalProps {
   overriddenCardIds: Set<string>;
   initialFilter?: BrowserFilter;
   initialCategory?: string | null;
+  initialSubcategory?: string | null;
   speechRate: number;
   onAddCustomCard: (card: Card) => void;
   onDeleteCustomCard: (cardId: string) => void;
@@ -54,6 +57,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   overriddenCardIds,
   initialFilter = 'ALL',
   initialCategory = null,
+  initialSubcategory = null,
   speechRate,
   onAddCustomCard,
   onDeleteCustomCard,
@@ -66,9 +70,14 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   const [query, setQuery] = useState('');
   const [discFilter, setDiscFilter] = useState<BrowserFilter>(initialFilter);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(initialCategory);
+  const [subcategoryFilter, setSubcategoryFilter] = useState<string | null>(initialSubcategory);
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
+  const { dragHandleProps, sheetStyle, backdropStyle } = useSheetSwipeDismiss({
+    onClose,
+    enabled: !editingCardId,
+  });
 
   // Add Term form state
   const [english, setEnglish] = useState('');
@@ -85,13 +94,18 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
   // Reset visible pagination when filters change
   useEffect(() => {
     setVisibleLimit(PAGE_SIZE);
-  }, [query, discFilter, categoryFilter]);
+  }, [query, discFilter, categoryFilter, subcategoryFilter]);
 
   const activeCategoryName = useMemo(() => {
     if (!categoryFilter) return null;
     const match = cards.find((c) => c.category === categoryFilter);
     return match ? match.categoryNameEn : categoryFilter;
   }, [cards, categoryFilter]);
+
+  const activeSubcategoryName = useMemo(() => {
+    if (!subcategoryFilter) return null;
+    return getSubcategoryName(subcategoryFilter) ?? subcategoryFilter;
+  }, [subcategoryFilter]);
 
   const editingCard = useMemo(
     () => (editingCardId ? cards.find((c) => c.id === editingCardId) ?? null : null),
@@ -104,6 +118,9 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
     const q = query.trim().toLowerCase();
     return cards.filter((c) => {
       if (categoryFilter && c.category !== categoryFilter) {
+        return false;
+      }
+      if (subcategoryFilter && getCardSubcategory(c)?.id !== subcategoryFilter) {
         return false;
       }
       if (discFilter === 'INBOX') {
@@ -127,7 +144,7 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
         (c.usageDe && c.usageDe.toLowerCase().includes(q))
       );
     });
-  }, [cards, query, discFilter, categoryFilter, hiddenCardIds, gymQuestionIds]);
+  }, [cards, query, discFilter, categoryFilter, subcategoryFilter, hiddenCardIds, gymQuestionIds]);
 
   const displayed = useMemo(() => filtered.slice(0, visibleLimit), [filtered, visibleLimit]);
   const remainingCount = Math.max(0, filtered.length - displayed.length);
@@ -176,9 +193,11 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
       ? `${INBOX_CATEGORY_NAME} (${inboxCount})`
       : discFilter === 'ASK_GYM'
         ? `Ask in the gym (${gymQuestionIds.size})`
-        : activeCategoryName
-          ? `${activeCategoryName} (${filtered.length})`
-          : `Card Browser (${cards.length} terms)`;
+        : activeSubcategoryName
+          ? `${activeSubcategoryName} (${filtered.length})`
+          : activeCategoryName
+            ? `${activeCategoryName} (${filtered.length})`
+            : `Card Browser (${cards.length} terms)`;
 
   return (
     <div
@@ -186,14 +205,29 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
       aria-modal="true"
       aria-labelledby="deck-browser-title"
       data-testid="deck-browser-modal"
+      style={backdropStyle}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget && !editingCard) onClose();
       }}
     >
-      <div className="flex flex-col w-full max-w-3xl max-h-[92svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
+      <div
+        style={sheetStyle}
+        className="flex flex-col w-full max-w-3xl max-h-[92svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
+      >
+        <div
+          {...dragHandleProps}
+          className="sm:hidden pt-3 pb-1 flex justify-center touch-none cursor-grab active:cursor-grabbing"
+          aria-hidden="true"
+        >
+          <div className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
+        </div>
+
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-5 sm:px-6 py-4">
+        <div
+          {...dragHandleProps}
+          className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] px-5 sm:px-6 py-3.5 sm:py-4 touch-none"
+        >
           <div className="min-w-0">
             <h2
               id="deck-browser-title"
@@ -268,18 +302,44 @@ export const DeckBrowserModal: React.FC<DeckBrowserModalProps> = ({
             </div>
           </div>
 
-          {activeCategoryName && (
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs">
+          {(activeCategoryName || activeSubcategoryName) && (
+            <div
+              data-testid="browser-active-scope"
+              className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs"
+            >
               <span className="text-[var(--text-secondary)] truncate">
-                Category: <strong className="text-[var(--text-primary)]">{activeCategoryName}</strong>
+                {activeSubcategoryName ? (
+                  <>
+                    Subtopic: <strong className="text-[var(--text-primary)]">{activeSubcategoryName}</strong>
+                    {activeCategoryName ? ` · ${activeCategoryName}` : ''}
+                  </>
+                ) : (
+                  <>
+                    Category: <strong className="text-[var(--text-primary)]">{activeCategoryName}</strong>
+                  </>
+                )}
               </span>
-              <button
-                type="button"
-                onClick={() => setCategoryFilter(null)}
-                className="font-semibold text-[var(--accent)] hover:underline whitespace-nowrap cursor-pointer"
-              >
-                Show all categories
-              </button>
+              <div className="flex items-center gap-2.5 shrink-0">
+                {activeSubcategoryName && activeCategoryName && (
+                  <button
+                    type="button"
+                    onClick={() => setSubcategoryFilter(null)}
+                    className="font-semibold text-[var(--accent)] hover:underline whitespace-nowrap cursor-pointer"
+                  >
+                    Whole category
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter(null);
+                    setSubcategoryFilter(null);
+                  }}
+                  className="font-semibold text-[var(--accent)] hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  Show all
+                </button>
+              </div>
             </div>
           )}
 

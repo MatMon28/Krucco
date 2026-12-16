@@ -127,6 +127,8 @@ export interface KruccoSettings {
   showRemainingCount: boolean;
   autoPlayAudio: boolean;
   speechRate: number;
+  enableSwipeGestures: boolean;
+  enableHaptics: boolean;
 }
 
 export interface BackupPayload {

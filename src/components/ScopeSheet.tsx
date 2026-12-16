@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { matchesStudyScope } from '../domain/commonTerms';
 import { buildStudyQueue } from '../domain/srs';
+import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
 import type {
   Card,
   CardProgress,
@@ -44,6 +45,7 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
   onUpdateSettings,
   onClose,
 }) => {
+  const { dragHandleProps, sheetStyle, backdropStyle } = useSheetSwipeDismiss({ onClose });
   const availableCategories = useMemo(() => {
     const map = new Map<string, { id: string; nameEn: string; count: number }>();
     const scopeWithoutCats = {
@@ -184,19 +186,32 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="scope-sheet-title"
+      data-testid="scope-sheet"
+      style={backdropStyle}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex flex-col w-full max-w-lg max-h-[86svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
-        {/* Drag Handle (Mobile Affordance) */}
-        <div className="sm:hidden pt-3 pb-1 flex justify-center" aria-hidden="true">
+      <div
+        style={sheetStyle}
+        className="flex flex-col w-full max-w-lg max-h-[86svh] rounded-t-3xl sm:rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden"
+      >
+        {/* Drag Handle (Mobile Swipe-Down Affordance) */}
+        <div
+          {...dragHandleProps}
+          data-testid="scope-sheet-handle"
+          className="sm:hidden pt-3 pb-1 flex justify-center touch-none cursor-grab active:cursor-grabbing"
+          aria-hidden="true"
+        >
           <div className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
         </div>
 
         {/* Sheet Header */}
-        <div className="flex items-center justify-between gap-4 px-5 pt-3 pb-3.5 border-b border-[var(--border-subtle)]">
+        <div
+          {...dragHandleProps}
+          className="flex items-center justify-between gap-4 px-5 pt-3 pb-3.5 border-b border-[var(--border-subtle)] touch-none"
+        >
           <div>
             <h2
               id="scope-sheet-title"
