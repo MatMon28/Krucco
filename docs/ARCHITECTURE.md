@@ -48,13 +48,13 @@ Because the MAG JSON intentionally omits duplicates already listed in the WAG JS
 
 Authentic progressive Anki SM-2 algorithm:
 - **States**: `'new'` → `'learning'` → `'review'` (and `'relearning'` on lapse).
-- **Learning steps**: Defaults `[1, 10]` minutes; configurable via `parseStepsString()` supporting `m`, `h`, `d` tokens (up to 8 steps).
+- **Learning steps**: Defaults `[1, 10]` minutes; configurable via `parseStepsString()` supporting `m`, `h`, `d` tokens (up to 8 steps). Intraday steps (`< 1d`) use exact timestamps while interday steps (`>= 1d`) and all review intervals align to **local `00:00` midnight** (`addLocalCalendarDaysStartMs()`, DST-safe) so next-day cards are immediately ready at `00:00` regardless of what hour they were studied the day before.
 - **Review scaling**:
   - **Again**: sends card to `'relearning'`, decreases `easeFactor` by `0.20` (floor `1.30`), increments `lapses`, sets post-relearning interval via `lapseNewInterval`.
   - **Hard**: multiplies previous interval by `hardIntervalMultiplier * intervalModifier` (min `prev + 1d`), decreases `easeFactor` by `0.15`.
-  - **Good**: multiplies previous interval by `easeFactor * intervalModifier` (min `hardDays + 1d`), preserves `easeFactor`.
-  - **Easy**: multiplies previous interval by `easeFactor * easyBonus * intervalModifier` (min `goodDays + 1d`), increases `easeFactor` by `0.15`.
-- **Mixed daily session queue**: `buildStudyQueue()` collects due learning/review cards from previous days plus today's eligible new cards, then passes them through deterministic `mixQueueCards(dueIds, newIds, dateKey)` so reviews and new words appear in a balanced mixed order across the session rather than in separate back-to-back blocks.
+  - **Good**: multiplies `(prevInterval + overdueDays / 2)` by `easeFactor * intervalModifier` (min `hardDays + 1d`), preserves `easeFactor`.
+  - **Easy**: multiplies `(prevInterval + overdueDays)` by `easeFactor * easyBonus * intervalModifier` (min `goodDays + 1d`), increases `easeFactor` by `0.15`.
+- **Mixed daily session queue**: `buildStudyQueue()` collects due learning/review cards (using `00:00` local-day boundaries via `isCardDueForStudy()` and isolating `dailyReviewLimit` via `reviewCardsDone` so learning repetitions never steal review quota) plus today's eligible new cards, then passes them through deterministic `mixQueueCards(dueIds, newIds, dateKey)` so reviews and new words appear in a balanced mixed order across the session rather than in separate back-to-back blocks.
 - **In-session requeue**: Learning/relearning cards with intervals `<= 20m` are reinserted into the active session queue (`Again` after ~2 cards, `Hard`/`Good` after ~4 cards).
 - **Unsorted `Inbox` folder**: Words saved via Quick Add without choosing a category use the sentinel `INBOX_CATEGORY_ID = '__inbox__'` (`INBOX_CATEGORY_NAME = 'Inbox'`). `isInboxCard(card)` detects them to drive the Home reminder, Categories badge dot, and `Inbox` folder until the user assigns a category in `CardEditorModal`.
 - **Status & Anki helpers**:
@@ -108,7 +108,7 @@ Pure, React-free text matching and formatting utilities:
 | --- | --- | --- |
 | `krucco_settings_v1` | `KruccoSettings` | Theme, accent, font size, SM-2 params, limits, `testCardLimit`, `onlyCommonMagWag`, `direction` (`en-de`/`de-en`/`mixed`), scope, audio, display, `enableSwipeGestures`, `enableHaptics`, and `enableSoundEffects` toggles |
 | `krucco_progress_v1` | `Record<string, CardProgress>` | Per-card SM-2 state, ease, due timestamp, reps, lapses |
-| `krucco_daily_stats_v1` | `DailyStatsMap` | Local-date keyed `{ reviewed, newLearned, passed, studiedCardIds?, ratings? }` tracking repetitions, unique cards studied, and `again`/`hard`/`good`/`easy` button presses for the daily ring, streak, and timeframe analytics |
+| `krucco_daily_stats_v1` | `DailyStatsMap` | Local-date keyed `{ reviewed, newLearned, passed, reviewCardsDone?, studiedCardIds?, ratings? }` tracking repetitions, review-quota usage, unique cards studied, and `again`/`hard`/`good`/`easy` button presses for the daily ring, streak, and timeframe analytics |
 | `krucco_custom_cards_v1` | `Card[]` | User-added or imported custom vocabulary cards |
 | `krucco_hidden_cards_v1` | `string[]` | Card IDs permanently suspended/hidden by the user |
 | `krucco_buried_cards_v1` | `BuriedCardsMap` | Card IDs buried for today (`cardId -> YYYY-MM-DD`); expired dates are pruned automatically on load |

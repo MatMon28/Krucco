@@ -26,6 +26,7 @@ import { selectPracticeAheadIds } from './domain/deckCache';
 import { applyCardOverrides, isInboxCard, mergeCards } from './domain/importer';
 import { getBundledOfficialDecks } from './domain/officialDeckLoader';
 import {
+  addLocalCalendarDaysStartMs,
   buildStudyQueue,
   computeStreak,
   createInitialProgress,
@@ -225,7 +226,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Keep today's date key, streak, buried cards, and due learning cards fresh when returning to the PWA
+  // Keep today's date key, streak, buried cards, and due cards fresh across 00:00 rollover and app resume
   useEffect(() => {
     const refreshClock = () => {
       if (document.visibilityState === 'visible') {
@@ -233,10 +234,21 @@ export default function App() {
       }
     };
     const intervalId = window.setInterval(refreshClock, 60_000);
+    let midnightTimerId: number | null = null;
+    const scheduleMidnightRollover = () => {
+      const now = Date.now();
+      const msUntilMidnight = Math.max(1000, addLocalCalendarDaysStartMs(now, 1) - now + 100);
+      midnightTimerId = window.setTimeout(() => {
+        setClockTick(Date.now());
+        scheduleMidnightRollover();
+      }, msUntilMidnight);
+    };
+    scheduleMidnightRollover();
     window.addEventListener('focus', refreshClock);
     document.addEventListener('visibilitychange', refreshClock);
     return () => {
       window.clearInterval(intervalId);
+      if (midnightTimerId !== null) window.clearTimeout(midnightTimerId);
       window.removeEventListener('focus', refreshClock);
       document.removeEventListener('visibilitychange', refreshClock);
     };
@@ -592,6 +604,7 @@ export default function App() {
       const rawPrev = progressMap[cardId];
       const baseProgress = rawPrev || createInitialProgress(cardId, settings);
       const wasNew = baseProgress.state === 'new';
+      const wasReview = baseProgress.state === 'review';
       const result = scheduleCard(baseProgress, rating, settings, now);
 
       setProgressMap((prev) => {
@@ -611,6 +624,7 @@ export default function App() {
           cardId,
           rating,
           wasNew,
+          wasReview,
         });
         saveDailyStats(nextStats);
         return nextStats;
@@ -621,6 +635,7 @@ export default function App() {
         intervalMinutes: result.intervalMinutes,
         prevProgress: rawPrev,
         wasNew,
+        wasReview,
         wasFirstCardToday,
         dateKey,
       };
@@ -633,6 +648,7 @@ export default function App() {
       cardId: string;
       prevProgress: CardProgress | undefined;
       wasNew: boolean;
+      wasReview?: boolean;
       wasFirstCardToday?: boolean;
       rating: Rating;
       dateKey: string;
@@ -654,6 +670,7 @@ export default function App() {
           cardId: snapshot.cardId,
           rating: snapshot.rating,
           wasNew: snapshot.wasNew,
+          wasReview: snapshot.wasReview,
           wasFirstCardToday: snapshot.wasFirstCardToday,
         });
         saveDailyStats(nextStats);

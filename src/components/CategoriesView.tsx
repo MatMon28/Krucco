@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { isCommonMagWagCard } from '../domain/commonTerms';
 import { isInboxCard } from '../domain/importer';
-import { isCardMastered, isCardStudied } from '../domain/srs';
+import { isCardDueForStudy, isCardMastered, isCardStudied } from '../domain/srs';
 import {
   getCardSubcategory,
   getCategorySection,
@@ -139,7 +139,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = React.memo(({
       group.cards.push(card);
 
       const prog = progressMap[card.id];
-      const isDue = !prog || prog.state === 'new' || prog.dueAt <= now;
+      const isDue = isCardDueForStudy(prog, now);
       const studied = isCardStudied(prog);
       const mastered = isCardMastered(prog);
 
@@ -229,10 +229,7 @@ export const CategoriesView: React.FC<CategoriesViewProps> = React.memo(({
   }, [filteredCards, progressMap, now]);
 
   const totalDueInFilter = useMemo(() => {
-    return filteredCards.filter((c) => {
-      const prog = progressMap[c.id];
-      return !prog || prog.state === 'new' || prog.dueAt <= now;
-    });
+    return filteredCards.filter((c) => isCardDueForStudy(progressMap[c.id], now));
   }, [filteredCards, progressMap, now]);
 
   const studiedInFilter = useMemo(() => {

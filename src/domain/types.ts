@@ -67,6 +67,8 @@ export interface DayRecord {
   reviewed: number;
   newLearned: number;
   passed: number;
+  /** Review-state cards answered today (optional; isolates dailyReviewLimit from learning reps) */
+  reviewCardsDone?: number;
   /** Distinct card IDs studied on this local date (optional for backward compatibility) */
   studiedCardIds?: string[];
   /** Per-button press counts for this local date (optional for backward compatibility) */

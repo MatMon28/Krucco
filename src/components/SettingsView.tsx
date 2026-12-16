@@ -78,6 +78,130 @@ const ACCENT_OPTIONS: Array<{
 
 type DisclosureSection = 'anki' | 'display' | 'data';
 
+interface NumericSettingInputProps {
+  id: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  className: string;
+  onCommit: (nextValue: number) => void;
+}
+
+const NumericSettingInput: React.FC<NumericSettingInputProps> = ({
+  id,
+  value,
+  min,
+  max,
+  step = 1,
+  className,
+  onCommit,
+}) => {
+  const [draft, setDraft] = useState<string>(() => String(value));
+  const [isFocused, setIsFocused] = useState(false);
+  const valueOnFocusRef = useRef<number>(value);
+  const skipNextBlurRef = useRef(false);
+
+  useEffect(() => {
+    if (!isFocused) {
+      setDraft(String(value));
+    }
+  }, [value, isFocused]);
+
+  const commitDraft = (raw: string) => {
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      const restored = valueOnFocusRef.current;
+      setDraft(String(restored));
+      if (restored !== value) {
+        onCommit(restored);
+      }
+      return;
+    }
+    const parsed = Number.parseInt(trimmed, 10);
+    if (!Number.isFinite(parsed)) {
+      const restored = valueOnFocusRef.current;
+      setDraft(String(restored));
+      if (restored !== value) {
+        onCommit(restored);
+      }
+      return;
+    }
+    const clamped = Math.min(max, Math.max(min, parsed));
+    setDraft(String(clamped));
+    if (clamped !== value) {
+      onCommit(clamped);
+    }
+  };
+
+  const handleFocus = () => {
+    valueOnFocusRef.current = value;
+    setIsFocused(true);
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digitsOnly = e.target.value.replace(/\D/g, '');
+    setDraft(digitsOnly);
+    if (digitsOnly === '') return;
+    const parsed = Number.parseInt(digitsOnly, 10);
+    if (Number.isFinite(parsed) && parsed >= min && parsed <= max && parsed !== value) {
+      onCommit(parsed);
+    }
+  };
+
+  const handleBlur = () => {
+    setIsFocused(false);
+    if (skipNextBlurRef.current) {
+      skipNextBlurRef.current = false;
+      return;
+    }
+    commitDraft(draft);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.currentTarget.blur();
+    } else if (e.key === 'Escape') {
+      skipNextBlurRef.current = true;
+      const restored = valueOnFocusRef.current;
+      setDraft(String(restored));
+      if (restored !== value) {
+        onCommit(restored);
+      }
+      setIsFocused(false);
+      e.currentTarget.blur();
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const base = draft === '' ? valueOnFocusRef.current : Number.parseInt(draft, 10);
+      const safeBase = Number.isFinite(base) ? base : value;
+      const delta = e.key === 'ArrowUp' ? step : -step;
+      const next = Math.min(max, Math.max(min, safeBase + delta));
+      setDraft(String(next));
+      if (next !== value) {
+        onCommit(next);
+      }
+    }
+  };
+
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      enterKeyHint="done"
+      autoComplete="off"
+      spellCheck={false}
+      value={draft}
+      onFocus={handleFocus}
+      onChange={handleChange}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+      className={className}
+    />
+  );
+};
+
 export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
   settings,
   totalCardsCount,
@@ -511,15 +635,12 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
               <label htmlFor="daily-goal" className="block text-xs font-medium text-[var(--text-muted)]">
                 Daily goal
               </label>
-              <input
+              <NumericSettingInput
                 id="daily-goal"
-                type="number"
-                min={5}
+                min={1}
                 max={200}
                 value={settings.dailyGoal}
-                onChange={(e) =>
-                  onUpdateSettings({ dailyGoal: Math.max(5, Number(e.target.value) || 20) })
-                }
+                onCommit={(dailyGoal) => onUpdateSettings({ dailyGoal })}
                 className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
               />
             </div>
@@ -528,15 +649,12 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
               <label htmlFor="daily-new-limit" className="block text-xs font-medium text-[var(--text-muted)]">
                 New / day
               </label>
-              <input
+              <NumericSettingInput
                 id="daily-new-limit"
-                type="number"
                 min={0}
                 max={200}
                 value={settings.dailyNewLimit}
-                onChange={(e) =>
-                  onUpdateSettings({ dailyNewLimit: Math.max(0, Number(e.target.value) || 0) })
-                }
+                onCommit={(dailyNewLimit) => onUpdateSettings({ dailyNewLimit })}
                 className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
               />
             </div>
@@ -545,17 +663,12 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
               <label htmlFor="test-card-limit" className="block text-xs font-medium text-[var(--text-muted)]">
                 Test limit
               </label>
-              <input
+              <NumericSettingInput
                 id="test-card-limit"
-                type="number"
                 min={1}
                 max={200}
                 value={settings.testCardLimit}
-                onChange={(e) =>
-                  onUpdateSettings({
-                    testCardLimit: Math.max(1, Math.min(200, Number(e.target.value) || 20)),
-                  })
-                }
+                onCommit={(testCardLimit) => onUpdateSettings({ testCardLimit })}
                 className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
               />
             </div>
@@ -749,16 +862,13 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <label htmlFor="grad-days" className="block text-xs text-[var(--text-muted)]">
                     Graduating (d)
                   </label>
-                  <input
+                  <NumericSettingInput
                     id="grad-days"
-                    type="number"
                     min={1}
                     max={30}
                     value={settings.graduatingIntervalDays}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        graduatingIntervalDays: Math.max(1, Number(e.target.value) || 1),
-                      })
+                    onCommit={(graduatingIntervalDays) =>
+                      onUpdateSettings({ graduatingIntervalDays })
                     }
                     className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
                   />
@@ -768,17 +878,12 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <label htmlFor="easy-days" className="block text-xs text-[var(--text-muted)]">
                     Easy (d)
                   </label>
-                  <input
+                  <NumericSettingInput
                     id="easy-days"
-                    type="number"
                     min={2}
                     max={60}
                     value={settings.easyIntervalDays}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        easyIntervalDays: Math.max(2, Number(e.target.value) || 4),
-                      })
-                    }
+                    onCommit={(easyIntervalDays) => onUpdateSettings({ easyIntervalDays })}
                     className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
                   />
                 </div>
@@ -787,18 +892,13 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <label htmlFor="starting-ease" className="block text-xs text-[var(--text-muted)]">
                     Start ease (%)
                   </label>
-                  <input
+                  <NumericSettingInput
                     id="starting-ease"
-                    type="number"
                     min={130}
                     max={400}
                     step={5}
                     value={Math.round(settings.startingEase * 100)}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        startingEase: Math.max(1.3, (Number(e.target.value) || 250) / 100),
-                      })
-                    }
+                    onCommit={(pct) => onUpdateSettings({ startingEase: pct / 100 })}
                     className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
                   />
                 </div>
@@ -807,18 +907,13 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <label htmlFor="interval-modifier" className="block text-xs text-[var(--text-muted)]">
                     Modifier (%)
                   </label>
-                  <input
+                  <NumericSettingInput
                     id="interval-modifier"
-                    type="number"
                     min={50}
                     max={200}
                     step={5}
                     value={Math.round(settings.intervalModifier * 100)}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        intervalModifier: Math.max(0.5, (Number(e.target.value) || 100) / 100),
-                      })
-                    }
+                    onCommit={(pct) => onUpdateSettings({ intervalModifier: pct / 100 })}
                     className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
                   />
                 </div>
@@ -827,18 +922,13 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <label htmlFor="hard-factor" className="block text-xs text-[var(--text-muted)]">
                     Hard (%)
                   </label>
-                  <input
+                  <NumericSettingInput
                     id="hard-factor"
-                    type="number"
                     min={100}
                     max={180}
                     step={5}
                     value={Math.round(settings.hardIntervalMultiplier * 100)}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        hardIntervalMultiplier: Math.max(1.0, (Number(e.target.value) || 120) / 100),
-                      })
-                    }
+                    onCommit={(pct) => onUpdateSettings({ hardIntervalMultiplier: pct / 100 })}
                     className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
                   />
                 </div>
@@ -847,18 +937,13 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <label htmlFor="easy-bonus" className="block text-xs text-[var(--text-muted)]">
                     Easy bonus (%)
                   </label>
-                  <input
+                  <NumericSettingInput
                     id="easy-bonus"
-                    type="number"
                     min={105}
                     max={250}
                     step={5}
                     value={Math.round(settings.easyBonus * 100)}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        easyBonus: Math.max(1.05, (Number(e.target.value) || 130) / 100),
-                      })
-                    }
+                    onCommit={(pct) => onUpdateSettings({ easyBonus: pct / 100 })}
                     className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
                   />
                 </div>
@@ -867,18 +952,13 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <label htmlFor="lapse-interval" className="block text-xs text-[var(--text-muted)]">
                     Lapse keep (%)
                   </label>
-                  <input
+                  <NumericSettingInput
                     id="lapse-interval"
-                    type="number"
                     min={0}
                     max={80}
                     step={5}
                     value={Math.round(settings.lapseNewInterval * 100)}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        lapseNewInterval: Math.max(0, Math.min(0.8, (Number(e.target.value) || 0) / 100)),
-                      })
-                    }
+                    onCommit={(pct) => onUpdateSettings({ lapseNewInterval: pct / 100 })}
                     className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
                   />
                 </div>
@@ -887,17 +967,12 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                   <label htmlFor="max-interval" className="block text-xs text-[var(--text-muted)]">
                     Max (days)
                   </label>
-                  <input
+                  <NumericSettingInput
                     id="max-interval"
-                    type="number"
                     min={30}
                     max={3650}
                     value={settings.maxIntervalDays}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        maxIntervalDays: Math.max(30, Number(e.target.value) || 365),
-                      })
-                    }
+                    onCommit={(maxIntervalDays) => onUpdateSettings({ maxIntervalDays })}
                     className="mt-1 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2 font-mono-num text-sm text-[var(--text-primary)] min-h-[42px]"
                   />
                 </div>
@@ -1118,17 +1193,12 @@ export const SettingsView: React.FC<SettingsViewProps> = React.memo(({
                 <label htmlFor="daily-review-limit" className="text-sm font-medium text-[var(--text-primary)]">
                   Max reviews / day
                 </label>
-                <input
+                <NumericSettingInput
                   id="daily-review-limit"
-                  type="number"
-                  min={10}
+                  min={0}
                   max={999}
                   value={settings.dailyReviewLimit}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      dailyReviewLimit: Math.max(10, Number(e.target.value) || 200),
-                    })
-                  }
+                  onCommit={(dailyReviewLimit) => onUpdateSettings({ dailyReviewLimit })}
                   className="w-24 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono-num text-sm text-[var(--text-primary)] min-h-[38px]"
                 />
               </div>

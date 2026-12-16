@@ -58,6 +58,7 @@ export type UndoSnapshot =
       cardId: string;
       prevProgress: CardProgress | undefined;
       wasNew: boolean;
+      wasReview?: boolean;
       wasFirstCardToday?: boolean;
       rating: Rating;
       dateKey: string;
@@ -103,6 +104,7 @@ interface FlashcardSessionProps {
     intervalMinutes: number;
     prevProgress: CardProgress | undefined;
     wasNew: boolean;
+    wasReview?: boolean;
     wasFirstCardToday?: boolean;
     dateKey: string;
   };
@@ -110,6 +112,7 @@ interface FlashcardSessionProps {
     cardId: string;
     prevProgress: CardProgress | undefined;
     wasNew: boolean;
+    wasReview?: boolean;
     wasFirstCardToday?: boolean;
     rating: Rating;
     dateKey: string;
@@ -474,6 +477,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
           cardId: currentCardId,
           prevProgress: res.prevProgress,
           wasNew: res.wasNew,
+          wasReview: res.wasReview,
           wasFirstCardToday: res.wasFirstCardToday,
           rating,
           dateKey: res.dateKey,
@@ -562,6 +566,7 @@ export const FlashcardSession: React.FC<FlashcardSessionProps> = ({
       cardId: last.cardId,
       prevProgress: last.prevProgress,
       wasNew: last.wasNew,
+      wasReview: last.wasReview,
       wasFirstCardToday: last.wasFirstCardToday,
       rating: last.rating,
       dateKey: last.dateKey,

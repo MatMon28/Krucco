@@ -73,6 +73,9 @@ function mergeDayRecord(local: DayRecord | undefined, incoming: DayRecord): {
         reviewed: incoming.reviewed,
         newLearned: incoming.newLearned,
         passed: incoming.passed,
+        ...(typeof incoming.reviewCardsDone === 'number'
+          ? { reviewCardsDone: incoming.reviewCardsDone }
+          : {}),
         ...(incoming.studiedCardIds ? { studiedCardIds: [...new Set(incoming.studiedCardIds)] } : {}),
         ...(incoming.ratings ? { ratings: { ...incoming.ratings } } : {}),
       },
@@ -102,6 +105,10 @@ function mergeDayRecord(local: DayRecord | undefined, incoming: DayRecord): {
   );
   const newLearned = Math.max(local.newLearned, incoming.newLearned);
   const passed = Math.max(local.passed, incoming.passed);
+  const mergedReviewCardsDone =
+    typeof local.reviewCardsDone === 'number' || typeof incoming.reviewCardsDone === 'number'
+      ? Math.max(local.reviewCardsDone ?? 0, incoming.reviewCardsDone ?? 0)
+      : undefined;
 
   const ratingsChanged =
     Boolean(mergedRatings) &&
@@ -116,6 +123,7 @@ function mergeDayRecord(local: DayRecord | undefined, incoming: DayRecord): {
     reviewed !== local.reviewed ||
     newLearned !== local.newLearned ||
     passed !== local.passed ||
+    mergedReviewCardsDone !== local.reviewCardsDone ||
     ratingsChanged;
 
   return {
@@ -123,6 +131,7 @@ function mergeDayRecord(local: DayRecord | undefined, incoming: DayRecord): {
       reviewed,
       newLearned,
       passed,
+      ...(mergedReviewCardsDone !== undefined ? { reviewCardsDone: mergedReviewCardsDone } : {}),
       ...(mergedUnique ? { studiedCardIds: mergedUnique } : {}),
       ...(mergedRatings ? { ratings: mergedRatings } : {}),
     },

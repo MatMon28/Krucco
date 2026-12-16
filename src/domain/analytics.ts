@@ -88,9 +88,10 @@ export function recordReviewInDailyStats(
     cardId: string;
     rating: Rating;
     wasNew: boolean;
+    wasReview?: boolean;
   }
 ): { nextStats: DailyStatsMap; wasFirstCardToday: boolean } {
-  const { dateKey, cardId, rating, wasNew } = params;
+  const { dateKey, cardId, rating, wasNew, wasReview = false } = params;
   const existing: DayRecord = stats[dateKey] || { reviewed: 0, newLearned: 0, passed: 0 };
   const prevIds = Array.isArray(existing.studiedCardIds) ? existing.studiedCardIds : [];
   const alreadyStudied = prevIds.includes(cardId);
@@ -104,6 +105,7 @@ export function recordReviewInDailyStats(
     easy: prevRatings.easy || 0,
     [rating]: (prevRatings[rating] || 0) + 1,
   };
+  const nextReviewCardsDone = (existing.reviewCardsDone ?? 0) + (wasReview ? 1 : 0);
 
   return {
     nextStats: {
@@ -112,6 +114,7 @@ export function recordReviewInDailyStats(
         reviewed: existing.reviewed + 1,
         newLearned: existing.newLearned + (wasNew ? 1 : 0),
         passed: existing.passed + (rating === 'again' ? 0 : 1),
+        reviewCardsDone: nextReviewCardsDone,
         studiedCardIds: nextIds,
         ratings: nextRatings,
       },
@@ -130,10 +133,11 @@ export function undoReviewInDailyStats(
     cardId: string;
     rating: Rating;
     wasNew: boolean;
+    wasReview?: boolean;
     wasFirstCardToday?: boolean;
   }
 ): DailyStatsMap {
-  const { dateKey, cardId, rating, wasNew, wasFirstCardToday } = params;
+  const { dateKey, cardId, rating, wasNew, wasReview = false, wasFirstCardToday } = params;
   const existing = stats[dateKey];
   if (!existing) return stats;
 
@@ -151,12 +155,18 @@ export function undoReviewInDailyStats(
       }
     : undefined;
 
+  const nextReviewCardsDone =
+    typeof existing.reviewCardsDone === 'number'
+      ? Math.max(0, existing.reviewCardsDone - (wasReview ? 1 : 0))
+      : undefined;
+
   return {
     ...stats,
     [dateKey]: {
       reviewed: Math.max(0, existing.reviewed - 1),
       newLearned: Math.max(0, existing.newLearned - (wasNew ? 1 : 0)),
       passed: Math.max(0, existing.passed - (rating === 'again' ? 0 : 1)),
+      ...(nextReviewCardsDone !== undefined ? { reviewCardsDone: nextReviewCardsDone } : {}),
       ...(nextIds.length > 0 || existing.studiedCardIds ? { studiedCardIds: nextIds } : {}),
       ...(nextRatings ? { ratings: nextRatings } : {}),
     },

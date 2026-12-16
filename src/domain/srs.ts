@@ -209,6 +209,68 @@ export function createInitialProgress(cardId: string, settings: KruccoSettings):
   };
 }
 
+/** Returns local midnight (00:00:00.000) for the calendar day of `timestampMs`. */
+export function getLocalDayStartMs(timestampMs: number): number {
+  const d = new Date(timestampMs);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
+}
+
+/**
+ * Returns local midnight (00:00:00.000) `days` local calendar days after `timestampMs`.
+ * Uses local calendar arithmetic so Daylight Saving Time transitions never shift 00:00.
+ */
+export function addLocalCalendarDaysStartMs(timestampMs: number, days: number): number {
+  const d = new Date(timestampMs);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 0, 0, 0, 0).getTime();
+}
+
+/**
+ * Returns whole local calendar days elapsed from `fromMs` to `toMs` (DST-safe).
+ * E.g. 23:50 on Dec 16 -> 00:05 on Dec 17 returns 1.
+ */
+export function diffLocalCalendarDays(fromMs: number, toMs: number): number {
+  const a = new Date(fromMs);
+  const b = new Date(toMs);
+  const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((utcB - utcA) / DAY_MS);
+}
+
+/**
+ * Schedules a learning/relearning step: intraday steps (< 1d) use exact timestamps,
+ * while interday steps (>= 1d) align to local 00:00 of the target calendar day (like Anki).
+ */
+function computeStepDueAt(nowMs: number, minutes: number): number {
+  if (minutes >= 1440) {
+    return addLocalCalendarDaysStartMs(nowMs, Math.max(1, Math.round(minutes / 1440)));
+  }
+  return nowMs + minutes * MINUTE_MS;
+}
+
+/**
+ * Canonical Anki due check for a card at `nowMs`:
+ * - New cards are always ready.
+ * - Review cards become due at 00:00 of their scheduled local day (and also capture any
+ *   legacy persisted timestamps falling earlier today).
+ * - Intraday learning/relearning cards honor Anki's learn-ahead window (default 20m)
+ *   without prematurely pulling interday steps scheduled for a future 00:00.
+ */
+export function isCardDueForStudy(
+  progress: CardProgress | undefined,
+  nowMs: number,
+  learnAheadMinutes: number = 20
+): boolean {
+  if (!progress || progress.state === 'new') return true;
+  const startOfTomorrowMs = addLocalCalendarDaysStartMs(nowMs, 1);
+  if (progress.state === 'review') {
+    return progress.dueAt < startOfTomorrowMs;
+  }
+  const isFutureDayMidnight =
+    progress.dueAt >= startOfTomorrowMs && progress.dueAt === getLocalDayStartMs(progress.dueAt);
+  if (isFutureDayMidnight) return false;
+  return progress.dueAt <= nowMs + Math.max(0, learnAheadMinutes) * MINUTE_MS;
+}
+
 export interface ScheduleResult {
   next: CardProgress;
   intervalMinutes: number;
@@ -251,7 +313,7 @@ export function scheduleCard(
           state: 'learning',
           stepIndex: 0,
           easeFactor: ease,
-          dueAt: nowMs + mins * MINUTE_MS,
+          dueAt: computeStepDueAt(nowMs, mins),
           lastReviewedAt: nowMs,
         },
         intervalMinutes: mins,
@@ -274,7 +336,7 @@ export function scheduleCard(
           state: 'learning',
           stepIndex: stepIdx,
           easeFactor: ease,
-          dueAt: nowMs + mins * MINUTE_MS,
+          dueAt: computeStepDueAt(nowMs, mins),
           lastReviewedAt: nowMs,
         },
         intervalMinutes: mins,
@@ -292,7 +354,7 @@ export function scheduleCard(
           reps: current.reps + 1,
           easeFactor: ease,
           intervalDays: easyDays,
-          dueAt: nowMs + easyDays * DAY_MS,
+          dueAt: addLocalCalendarDaysStartMs(nowMs, easyDays),
           lastReviewedAt: nowMs,
         },
         intervalMinutes: mins,
@@ -310,7 +372,7 @@ export function scheduleCard(
           state: 'learning',
           stepIndex: nextStep,
           easeFactor: ease,
-          dueAt: nowMs + mins * MINUTE_MS,
+          dueAt: computeStepDueAt(nowMs, mins),
           lastReviewedAt: nowMs,
         },
         intervalMinutes: mins,
@@ -318,7 +380,7 @@ export function scheduleCard(
       };
     }
 
-    // Graduate to review!
+    // Graduate to review — due at 00:00 local time after `gradDays` calendar days
     const mins = gradDays * 1440;
     return {
       next: {
@@ -328,7 +390,7 @@ export function scheduleCard(
         reps: current.reps + 1,
         easeFactor: ease,
         intervalDays: gradDays,
-        dueAt: nowMs + gradDays * DAY_MS,
+        dueAt: addLocalCalendarDaysStartMs(nowMs, gradDays),
         lastReviewedAt: nowMs,
       },
       intervalMinutes: mins,
@@ -348,7 +410,7 @@ export function scheduleCard(
           ...current,
           state: 'relearning',
           stepIndex: 0,
-          dueAt: nowMs + mins * MINUTE_MS,
+          dueAt: computeStepDueAt(nowMs, mins),
           lastReviewedAt: nowMs,
         },
         intervalMinutes: mins,
@@ -357,16 +419,20 @@ export function scheduleCard(
     }
 
     if (rating === 'hard') {
-      const mins =
-        stepIdx === 0 && relearnSteps.length >= 2
-          ? Math.max(1, Math.round((relearnSteps[0] + relearnSteps[1]) / 2))
-          : Math.max(1, Math.round(relearnSteps[stepIdx] * 1.5));
+      let mins: number;
+      if (stepIdx === 0 && relearnSteps.length >= 2) {
+        mins = Math.max(1, Math.round((relearnSteps[0] + relearnSteps[1]) / 2));
+      } else if (relearnSteps.length === 1) {
+        mins = Math.max(1, Math.round(relearnSteps[0] * 1.5));
+      } else {
+        mins = relearnSteps[stepIdx];
+      }
       return {
         next: {
           ...current,
           state: 'relearning',
           stepIndex: stepIdx,
-          dueAt: nowMs + mins * MINUTE_MS,
+          dueAt: computeStepDueAt(nowMs, mins),
           lastReviewedAt: nowMs,
         },
         intervalMinutes: mins,
@@ -387,7 +453,7 @@ export function scheduleCard(
           stepIndex: 0,
           reps: current.reps + 1,
           intervalDays: nextDays,
-          dueAt: nowMs + nextDays * DAY_MS,
+          dueAt: addLocalCalendarDaysStartMs(nowMs, nextDays),
           lastReviewedAt: nowMs,
         },
         intervalMinutes: mins,
@@ -404,7 +470,7 @@ export function scheduleCard(
           ...current,
           state: 'relearning',
           stepIndex: nextStep,
-          dueAt: nowMs + mins * MINUTE_MS,
+          dueAt: computeStepDueAt(nowMs, mins),
           lastReviewedAt: nowMs,
         },
         intervalMinutes: mins,
@@ -420,7 +486,7 @@ export function scheduleCard(
         stepIndex: 0,
         reps: current.reps + 1,
         intervalDays: pendingInterval,
-        dueAt: nowMs + pendingInterval * DAY_MS,
+        dueAt: addLocalCalendarDaysStartMs(nowMs, pendingInterval),
         lastReviewedAt: nowMs,
       },
       intervalMinutes: mins,
@@ -428,7 +494,7 @@ export function scheduleCard(
     };
   }
 
-  // 3. REVIEW phase — consecutive recalls dynamically grow the interval!
+  // 3. REVIEW phase — consecutive recalls dynamically grow the interval, including Anki overdue delay!
   const prevInterval = Math.max(1, current.intervalDays || gradDays);
 
   if (rating === 'again') {
@@ -446,7 +512,7 @@ export function scheduleCard(
         easeFactor: nextEase,
         intervalDays: lapsedInterval,
         lapses: current.lapses + 1,
-        dueAt: nowMs + firstStepMins * MINUTE_MS,
+        dueAt: computeStepDueAt(nowMs, firstStepMins),
         lastReviewedAt: nowMs,
       },
       intervalMinutes: firstStepMins,
@@ -454,13 +520,16 @@ export function scheduleCard(
     };
   }
 
+  const overdueDays =
+    current.dueAt > 0 ? Math.max(0, diffLocalCalendarDays(current.dueAt, nowMs)) : 0;
+
   const hardRaw = Math.round(prevInterval * settings.hardIntervalMultiplier * mod);
   const hardDays = clampDays(Math.max(prevInterval + 1, hardRaw), maxDays);
 
-  const goodRaw = Math.round(prevInterval * ease * mod);
+  const goodRaw = Math.round((prevInterval + overdueDays / 2) * ease * mod);
   const goodDays = clampDays(Math.max(hardDays + 1, goodRaw), maxDays);
 
-  const easyRaw = Math.round(prevInterval * ease * settings.easyBonus * mod);
+  const easyRaw = Math.round((prevInterval + overdueDays) * ease * settings.easyBonus * mod);
   const easyReviewDays = clampDays(Math.max(goodDays + 1, easyRaw), maxDays);
 
   if (rating === 'hard') {
@@ -472,7 +541,7 @@ export function scheduleCard(
         reps: current.reps + 1,
         easeFactor: nextEase,
         intervalDays: hardDays,
-        dueAt: nowMs + hardDays * DAY_MS,
+        dueAt: addLocalCalendarDaysStartMs(nowMs, hardDays),
         lastReviewedAt: nowMs,
       },
       intervalMinutes: hardDays * 1440,
@@ -488,7 +557,7 @@ export function scheduleCard(
         reps: current.reps + 1,
         easeFactor: ease,
         intervalDays: goodDays,
-        dueAt: nowMs + goodDays * DAY_MS,
+        dueAt: addLocalCalendarDaysStartMs(nowMs, goodDays),
         lastReviewedAt: nowMs,
       },
       intervalMinutes: goodDays * 1440,
@@ -505,7 +574,7 @@ export function scheduleCard(
       reps: current.reps + 1,
       easeFactor: nextEase,
       intervalDays: easyReviewDays,
-      dueAt: nowMs + easyReviewDays * DAY_MS,
+      dueAt: addLocalCalendarDaysStartMs(nowMs, easyReviewDays),
       lastReviewedAt: nowMs,
     },
     intervalMinutes: easyReviewDays * 1440,
@@ -718,6 +787,7 @@ export function buildStudyQueue(
     ? visibleCards
     : visibleCards.filter((c) => matchesStudyScope(c, settings));
 
+  const startOfTomorrowMs = addLocalCalendarDaysStartMs(nowMs, 1);
   const dueLearning: { id: string; dueAt: number }[] = [];
   const dueReviews: { id: string; dueAt: number }[] = [];
   const unseenNew: Card[] = [];
@@ -727,11 +797,14 @@ export function buildStudyQueue(
     if (!prog || prog.state === 'new') {
       unseenNew.push(card);
     } else if (prog.state === 'learning' || prog.state === 'relearning') {
-      if (prog.dueAt <= nowMs + 20 * MINUTE_MS) {
+      const isFutureDayMidnight =
+        prog.dueAt >= startOfTomorrowMs && prog.dueAt === getLocalDayStartMs(prog.dueAt);
+      if (!isFutureDayMidnight && prog.dueAt <= nowMs + 20 * MINUTE_MS) {
         dueLearning.push({ id: card.id, dueAt: prog.dueAt });
       }
     } else if (prog.state === 'review') {
-      if (prog.dueAt <= nowMs) {
+      // Review cards become due at 00:00 of their scheduled local calendar day (like Anki)
+      if (prog.dueAt < startOfTomorrowMs) {
         dueReviews.push({ id: card.id, dueAt: prog.dueAt });
       }
     }
@@ -763,9 +836,13 @@ export function buildStudyQueue(
   const remainingNewQuota = options?.ignoreLimits
     ? sortedNew.length
     : Math.max(0, settings.dailyNewLimit - todayRecord.newLearned);
+  const reviewsUsedToday =
+    typeof todayRecord.reviewCardsDone === 'number'
+      ? todayRecord.reviewCardsDone
+      : Math.max(0, todayRecord.reviewed - todayRecord.newLearned);
   const remainingReviewQuota = options?.ignoreLimits
     ? dueReviews.length
-    : Math.max(0, settings.dailyReviewLimit - Math.max(0, todayRecord.reviewed - todayRecord.newLearned));
+    : Math.max(0, settings.dailyReviewLimit - reviewsUsedToday);
 
   const dueLearningIds = dueLearning.map((x) => x.id);
   const dueReviewIds = dueReviews.slice(0, remainingReviewQuota).map((x) => x.id);
@@ -911,34 +988,29 @@ export function getNext7DaysForecast(
   progressMap: Record<string, CardProgress>,
   nowMs: number = Date.now()
 ): ForecastBarPoint[] {
-  const startOfToday = new Date(nowMs);
-  startOfToday.setHours(0, 0, 0, 0);
-  const startOfTodayMs = startOfToday.getTime();
   const weekdayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   const buckets: ForecastBarPoint[] = [];
   for (let i = 0; i < 7; i++) {
-    const d = new Date(startOfTodayMs + i * DAY_MS);
+    const dayStartMs = addLocalCalendarDaysStartMs(nowMs, i);
+    const d = new Date(dayStartMs);
     buckets.push({
-      dateKey: getLocalDateKey(d.getTime()),
+      dateKey: getLocalDateKey(dayStartMs),
       dayLabel: i === 0 ? 'Today' : weekdayShort[d.getDay()],
       dueCount: 0,
       isToday: i === 0,
     });
   }
 
-  const endOfWindowMs = startOfTodayMs + 7 * DAY_MS;
   for (const card of cards) {
     const p = progressMap[card.id];
     if (!p || p.state === 'new') continue;
-    if (p.dueAt >= endOfWindowMs) continue;
-    if (p.dueAt < startOfTodayMs + DAY_MS) {
+    const dayOffset = diffLocalCalendarDays(nowMs, p.dueAt);
+    if (dayOffset >= 7) continue;
+    if (dayOffset <= 0) {
       buckets[0].dueCount += 1;
     } else {
-      const dayOffset = Math.floor((p.dueAt - startOfTodayMs) / DAY_MS);
-      if (dayOffset >= 1 && dayOffset < 7) {
-        buckets[dayOffset].dueCount += 1;
-      }
+      buckets[dayOffset].dueCount += 1;
     }
   }
 
@@ -998,7 +1070,7 @@ export function applyBulkCardStatus(
         reps: Math.max(3, prev.reps),
         easeFactor: Math.max(1.3, prev.easeFactor || settings.startingEase),
         intervalDays: masteredDays,
-        dueAt: nowMs + masteredDays * DAY_MS,
+        dueAt: addLocalCalendarDaysStartMs(nowMs, masteredDays),
         lastReviewedAt: nowMs,
       };
     }
